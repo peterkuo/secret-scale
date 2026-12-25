@@ -23,7 +23,8 @@
 - 基於 `webapp-kit/template` 建立（含 `.webapp-kit` 基準與 `docs/WEBAPP-RULES.md` 規則快照，2026-12-25）。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- 待完成發布與投遞後回填。
+- Local 測試清單（`webapp-kit/catalog.local`）：已登記 `"secret-scale": "秘密刻度"`；`node tools/catalog.mjs --refresh` 已嘗試（本機 4417 清單服務未常駐或連線失敗時待重開服務刷新）。
+- GitHub 公開目錄（`webApps`）：已採投遞箱模式排入佇列（`directory_queue` ID `25`、`version: v001`、`sha: 652c08864ebf694561f167f62f733ce6d4721350`、`url: https://peterkuo.github.io/secret-scale/`、`status: pending`），待 `webApps` 視窗 `flush` 批次合併同步。
 
 ## 本機預覽、測試、建置及發布指令
 ```sh
@@ -34,18 +35,27 @@ node tools/preview.mjs
 ```
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 預計：`https://github.com/peterkuo/secret-scale`（公開、`main` 根目錄 GitHub Pages）
-- 預計正式網址：`https://peterkuo.github.io/secret-scale/`
+- GitHub 儲存庫：`https://github.com/peterkuo/secret-scale`（公開、`main` 根目錄 GitHub Pages）
+- 正式網址：`https://peterkuo.github.io/secret-scale/`
+- 首次發布提交雜湊：`652c08864ebf694561f167f62f733ce6d4721350`（`ls-remote origin refs/heads/main` 一致）
+- Pages 建置回報：`status: "built"`、`error: null`、`https_enforced: true`（`2026-12-25T09:54:14Z`，建置 ID `1503017203`）
 
 ## 如何查核線上版本與本機待發布內容
-- 施工驗證中，待上線後補填提交雜湊與 Pages 驗證結果。
+- 正式入口：`https://peterkuo.github.io/secret-scale/`、`version.js`（應為 `const RELEASE = 'v001';`）、`offline.html`。
+- 註：因本機環境對 `peterkuo.github.io:443` 連線逾時（Node `fetch` 與 IPv4 `curl` 皆逾時 15s），線上 HTTP 實讀列為待使用者裝置／外部網路核驗；GitHub Pages API 已確認 `commit 652c08864ebf694561f167f62f733ce6d4721350` 建置成功。
 
 ## 統計、搜尋驗證及索引狀態
 - GoatCounter 僅限正式站 `https://peterkuo.github.io/secret-scale/` 連線載入，固定路徑 `/secret-scale/`。
+- Google Search Console 尚未設定（待後續視需求補入）。
 
 ## 已測項目與結果、實機待測項目
-- 待跑 `tools/verify.mjs`、`stability-lint.mjs`、`stability-smoke.mjs` 與產品流程無頭測試。
-- 實機待測：iOS Safari / Android Chrome 主畫面安裝與實機觸控拖曳手感。
+- `node --test tools/verify.mjs`：24/24 PASS（含 18 語系系統殼與 `directory-names.json`、90 題雙語無重複、不重複發牌、斷裂點計算、自訂題目解析、R042 頁首與 `moreApps`、離線單檔、SW、GoatCounter 隔離、無孤兒 ID）。
+- `node tools/stability-lint.mjs secret-scale`：0 error(s), 0 warn(s)。
+- `node tools/stability-smoke.mjs secret-scale`：5/5 gates PASS。
+- 無頭瀏覽器 E2E 完整流程（Edge CDP）：`zh-TW`/`en`/`de`/`ar` RTL 切換無溢位、雙卡模式 6 張不重複發牌、按住偷看與放開/`blur` 自動鎖、換一題不變動數字、排序上下移與點選互換、防偷看重看彈窗、依序揭牌與爆掉紅線對齊統計、PNG 分享卡 Canvas 繪製成功（150458B）、`file://` 直開 `offline.html` 無錯誤，0 `console.error` / 0 `pageerror` / 0 水平溢位。
+- 實機待測：iOS Safari / Android Chrome 主畫面安裝、實機觸控拖曳手感、WebAudio 音量與震動回饋、外部網路開啟正式站確認 HTTP 200。
 
 ## 已知限制與下一步
+- **CI Workflow 移除備註**：本機 `gh` OAuth Token 目前僅含 `gist, read:org, repo`（缺 `workflow` scope），故首次推送時移除 `.github/workflows/verify.yml`，改由本機完整驗證通過；日後授權 `workflow` scope 後可補回。
 - 完整 18 語系題庫與遊戲介面文案將於未來轉正版補齊。
+- 待 `webApps` 專屬視窗消化 `directory_queue`（ID `25`）並發布公開目錄。

@@ -20,4 +20,5 @@
 - **多對話 GitHub 限流協調**：建倉前檢查 `gh-throttle.mjs status`，遇冷卻一律使用 `schedule` 定時器錯開等待，禁止 shell sleep；目錄同步採 `directory-queue.mjs enqueue` 避免與其他對話搶 `webApps` 鎖。
 
 ## 📥 近期收件區
-- （待上線驗收完成後補錄正式提交雜湊與網址驗證結果）
+- 2026-12-25：`v001 · Beta` 完成全套驗證（`verify.mjs` 24/24、`stability-lint` 0/0、`stability-smoke` 5/5、無頭 E2E 全過）並發布至 `https://github.com/peterkuo/secret-scale`（commit `652c08864ebf694561f167f62f733ce6d4721350`）；GitHub Pages API 回報 `status: built`（建置 ID `1503017203`、`https_enforced: true`、`https://peterkuo.github.io/secret-scale/`）；已投遞公開目錄佇列 ID `25` 並登記 `catalog.local`。
+- 2026-12-25：因本機 `gh` OAuth Token 缺 `workflow` scope，首推移除 `.github/workflows/verify.yml`（待未來授權補回）；本機網路直連 `peterkuo.github.io:443` 逾時，正式站實開待外部裝置核驗。
