@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#1f5b4c">
+  <meta name="apple-mobile-web-app-title" content="Secret Scale">
+  <meta name="application-name" content="Secret Scale">
+  <meta name="description" content="Secret Scale — offline 1–100 cooperative bluff-and-order party game for one phone. 90 curated prompts, hold to peek, release to hide, sequential reveal with WebAudio tones, and shareable result card.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Secret Scale">
+  <meta property="og:description" content="Pass one phone around, hold to peek your secret 1–100 number, describe clues without saying numbers, and line everyone up in ascending order. 100% offline, zero ads.">
+  <title>Secret Scale</title>
+  <!-- web:head -->
+  <meta property="og:url" content="https://peterkuo.github.io/secret-scale/">
+  <meta property="og:image" content="https://peterkuo.github.io/secret-scale/icons/app-512.png">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://peterkuo.github.io/secret-scale/">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./game-data.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appTitle">Secret Scale</strong>
+        <span class="version-line" dir="ltr"><small id="version">v001</small><span> · Beta</span><span> by TaiOne</span></span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnRestartTop" class="icon-btn" type="button" aria-label="Back to setup" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+        <button id="btnSound" class="icon-btn" type="button" aria-label="Sound on" aria-pressed="true">
+          <svg id="iconSoundOn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H2v6h4l5 4V5Z"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            <path d="M19 5a10 10 0 0 1 0 14"/>
+          </svg>
+          <svg id="iconSoundOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M11 5 6 9H2v6h4l5 4V5Z"/>
+            <path d="m22 9-6 6"/>
+            <path d="m16 9 6 6"/>
+          </svg>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" class="icon-btn help-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main id="stage" class="stage">
+      <!-- ==================== SCREEN 1: SETUP ==================== -->
+      <section id="screen-setup" class="screen active" aria-labelledby="setupHeading">
+        <div class="hero">
+          <span class="hero-kicker" data-ui="badge">Pass-and-Play · 100% Offline</span>
+          <h1 class="hero-title" id="setupHeading" data-ui="subtitle">Describe the vibe, never say your number</h1>
+          <div class="ruler-graphic" dir="ltr" aria-hidden="true">
+            <div class="ruler-ticks">
+              <span></span><span></span><span></span><span></span><span class="major"></span>
+              <span></span><span></span><span></span><span></span><span class="major"></span>
+              <span></span><span></span><span></span><span></span><span class="major"></span>
+              <span></span><span></span><span></span><span></span><span class="major"></span>
+              <span></span>
+            </div>
+            <div class="ruler-labels">
+              <span data-ui="scaleLowTag">1 Low</span>
+              <span data-ui="scaleMidTag">50 Mid</span>
+              <span data-ui="scaleHighTag">100 High</span>
+            </div>
+          </div>
+        </div>
+
+        <section class="panel" aria-labelledby="cfgHeading">
+          <div class="panel-head">
+            <h2 id="cfgHeading" data-ui="cfgTitle">Players &amp; Difficulty</h2>
+            <span class="panel-meta" id="playersHint">4 players · 4 unique numbers</span>
+          </div>
+
+          <div class="setup-controls">
+            <div class="control-block">
+              <span class="control-label" data-ui="cfgPlayers">Players (3–10)</span>
+              <div class="stepper" dir="ltr">
+                <button id="btnPlayersMinus" class="step-btn" type="button" aria-label="Decrease players">−</button>
+                <output id="valPlayers" class="step-val">4</output>
+                <button id="btnPlayersPlus" class="step-btn" type="button" aria-label="Increase players">+</button>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <span class="control-label" data-ui="cfgDifficulty">Difficulty</span>
+              <div class="segmented" role="radiogroup" aria-label="Difficulty">
+                <button id="btnDiffStandard" class="seg-btn active" type="button" role="radio" aria-checked="true" data-ui="diffStandard">Standard (1 card each)</button>
+                <button id="btnDiffDouble" class="seg-btn" type="button" role="radio" aria-checked="false" data-ui="diffDouble">Double Card (2 cards each)</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="playerNamesGrid" class="player-names-grid"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="packHeading">
+          <div class="panel-head">
+            <h2 id="packHeading" data-ui="packTitle">Prompt Pack</h2>
+            <span class="panel-meta" id="packHint">90 prompts</span>
+          </div>
+          <div id="packGrid" class="pack-grid" role="radiogroup" aria-labelledby="packHeading"></div>
+          <p class="custom-tip" id="customTip" data-ui="customEmptyHint">Paste custom prompts inside “?”</p>
+        </section>
+
+        <div class="action-bar">
+          <button id="btnStartDeal" class="btn btn-primary btn-lg" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="3" width="16" height="18" rx="2.5"/>
+              <path d="M8 9h8M8 13h5M8 17h3"/>
+            </svg>
+            <span data-ui="startBtn">Deal Numbers</span>
+          </button>
+          <button id="btnShareSetup" class="btn btn-secondary" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"/>
+              <path d="m7 8 5-5 5 5"/>
+              <path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>
+            </svg>
+            <span data-ui="shareBtn">Share Game</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 2: DEAL (HOLD TO PEEK) ==================== -->
+      <section id="screen-deal" class="screen" aria-labelledby="dealTitle">
+        <div class="deal-head">
+          <span class="step-pill" id="dealProgress">Passing 1 / 4</span>
+          <div class="progress-track" aria-hidden="true"><div id="dealProgressBar" class="progress-fill"></div></div>
+          <h1 class="deal-title" id="dealTitle">Pass to P1</h1>
+          <p class="deal-sub" data-ui="dealPassHint">Make sure nobody else is peeking, then hold below to view.</p>
+        </div>
+
+        <button id="btnHoldPeek" class="peek-vault" type="button" aria-describedby="peekStateNote">
+          <span class="peek-face peek-cover" id="peekCover">
+            <svg class="vault-icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <strong class="peek-prompt" data-ui="holdToPeek">Hold to Peek Your Number</strong>
+            <span class="peek-sub" data-ui="holdSub">Release to hide · Auto-locks on tab switch</span>
+          </span>
+          <span class="peek-face peek-secret" id="peekSecret" hidden>
+            <span id="peekNumbersContainer" class="peek-numbers-wrap"></span>
+            <span class="peek-lock-note" data-ui="holdSub">Release to hide · Auto-locks on tab switch</span>
+          </span>
+        </button>
+
+        <p class="peek-status" id="peekStateNote" role="status"></p>
+
+        <div class="action-bar stack-mobile">
+          <button id="btnDealNext" class="btn btn-primary btn-lg" type="button" disabled>
+            <span id="dealNextLabel">Hide &amp; Pass to Next</span>
+          </button>
+          <button id="btnDealReset" class="btn btn-ghost" type="button" data-ui="dealResetBtn">Back to setup</button>
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 3: DISCUSS & ORDER ==================== -->
+      <section id="screen-discuss" class="screen" aria-labelledby="topicPromptText">
+        <article class="topic-card">
+          <div class="topic-meta-row">
+            <span class="topic-badge" id="topicPackBadge">Shared Prompt</span>
+            <button id="btnRerollTopic" class="mini-btn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                <path d="M16 16h5v5"/>
+              </svg>
+              <span data-ui="rerollTopicBtn">New Prompt</span>
+            </button>
+          </div>
+          <h1 class="topic-prompt" id="topicPromptText">—</h1>
+          <div class="spectrum-bar" dir="ltr">
+            <div class="spectrum-end low">
+              <span class="spectrum-num">1</span>
+              <span class="spectrum-label" id="topicLowLabel">—</span>
+            </div>
+            <div class="spectrum-line" aria-hidden="true">
+              <span class="spectrum-dot"></span>
+              <span class="spectrum-dash"></span>
+              <span class="spectrum-dot amber"></span>
+            </div>
+            <div class="spectrum-end high">
+              <span class="spectrum-num">100</span>
+              <span class="spectrum-label" id="topicHighLabel">—</span>
+            </div>
+          </div>
+          <p class="rule-strip" data-ui="noNumbersRule">No numbers allowed! Describe clues out loud and line up from 1 to 100.</p>
+        </article>
+
+        <section class="panel order-panel" aria-labelledby="orderHeading">
+          <div class="panel-head">
+            <div>
+              <h2 id="orderHeading" data-ui="orderTitle">Line Up From Lowest to Highest</h2>
+              <p class="panel-sub" id="orderHintText" data-ui="orderHint">Drag cards, tap ▲▼ arrows, or tap two cards to swap.</p>
+            </div>
+            <button id="btnOpenRepeek" class="mini-btn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="11" width="16" height="10" rx="2"/>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+              </svg>
+              <span data-ui="peekSelfBtn">Forgot? Private Re-peek</span>
+            </button>
+          </div>
+
+          <div class="axis-tag" data-ui="slotLowEnd">1 End (Low)</div>
+          <ol id="orderList" class="order-list"></ol>
+          <div class="axis-tag high" data-ui="slotHighEnd">100 End (High)</div>
+        </section>
+
+        <div class="action-bar">
+          <button id="btnGoReveal" class="btn btn-primary btn-lg" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4"/>
+            </svg>
+            <span data-ui="goRevealBtn">Order Locked, Start Reveal!</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 4: REVEAL & RESULT ==================== -->
+      <section id="screen-reveal" class="screen" aria-labelledby="revealHeading">
+        <div class="reveal-topic-strip">
+          <strong id="revealHeading" class="reveal-topic-title">—</strong>
+          <div class="reveal-ends" dir="ltr">
+            <span class="end-chip low">1 · <span id="revealLowLabel">—</span></span>
+            <span class="end-chip high">100 · <span id="revealHighLabel">—</span></span>
+          </div>
+          <div class="reveal-meta-bar">
+            <span class="step-pill" id="revealProgress">Revealed 0 / 4</span>
+            <div class="progress-track" aria-hidden="true"><div id="revealProgressBar" class="progress-fill"></div></div>
+          </div>
+        </div>
+
+        <div id="resultBanner" class="result-banner" role="status" aria-live="polite" hidden>
+          <strong id="resultTitle">—</strong>
+          <p id="resultSub">—</p>
+          <div class="stat-grid">
+            <div class="stat-box"><span class="stat-label" data-ui="statCards">Cards</span><strong class="stat-val" id="statCards">0</strong></div>
+            <div class="stat-box"><span class="stat-label" data-ui="statBusts">Breaks</span><strong class="stat-val" id="statBusts">0</strong></div>
+            <div class="stat-box"><span class="stat-label" data-ui="statStreak">Streak</span><strong class="stat-val" id="statStreak">0</strong></div>
+            <div class="stat-box"><span class="stat-label" data-ui="statPack">Pack</span><strong class="stat-val stat-text" id="statPack">—</strong></div>
+          </div>
+        </div>
+
+        <ol id="revealList" class="reveal-list"></ol>
+
+        <section id="idealPanel" class="panel ideal-panel" hidden>
+          <div class="panel-head">
+            <h2 data-ui="idealOrderTitle">Ideal Ascending Order</h2>
+          </div>
+          <ol id="idealList" class="ideal-list"></ol>
+        </section>
+
+        <div id="revealControls" class="action-bar stack-mobile">
+          <button id="btnRevealNext" class="btn btn-primary btn-lg" type="button">Reveal Next</button>
+          <button id="btnRevealAll" class="btn btn-secondary" type="button" data-ui="revealAllBtn">Reveal All</button>
+        </div>
+
+        <div id="resultControls" class="action-bar stack-mobile" hidden>
+          <button id="btnNextRound" class="btn btn-primary btn-lg" type="button" data-ui="nextRoundBtn">Next Round (Same Group)</button>
+          <button id="btnOpenPoster" class="btn btn-amber" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2.5"/>
+              <circle cx="9" cy="9" r="2"/>
+              <path d="m21 15-4.5-4.5L7 20"/>
+            </svg>
+            <span data-ui="shareCardBtn">Result Card</span>
+          </button>
+          <button id="btnResultBack" class="btn btn-ghost" type="button" data-ui="backSetupBtn">Back to Setup</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== DIALOG: HELP, CUSTOM & SYSTEM ==================== -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <section class="dialog-section">
+      <h3 data-ui="helpRulesTitle">How to Play (3 Steps)</h3>
+      <ol class="rules-list">
+        <li data-ui="helpRule1">Pass the phone around. Hold to peek at your unique secret number (1–100), then release to hide.</li>
+        <li data-ui="helpRule2">Read the shared prompt. Never say your number! Describe examples out loud and agree on an order from 1 to 100.</li>
+        <li data-ui="helpRule3">Reveal cards in order. If a card is lower than the previous one, it triggers a BUST break line. All ascending wins!</li>
+      </ol>
+      <div class="dialog-inline-actions">
+        <button id="btnHelpShare" class="btn btn-secondary" type="button" data-ui="helpShareBtn">Share this game</button>
+        <button id="btnResetAll" class="btn btn-ghost danger-text" type="button" data-ui="helpResetAllBtn">Reset players &amp; defaults</button>
+      </div>
+    </section>
+
+    <section class="dialog-section">
+      <h3 data-ui="customTitle">Custom Prompts (one per line)</h3>
+      <p class="dialog-note" data-ui="customDesc">Format: Prompt | 1-end label | 100-end label (or just Prompt). Saved locally.</p>
+      <textarea id="customInput" rows="5" placeholder=""></textarea>
+      <p id="customStatus" class="dialog-note" role="status"></p>
+      <div class="dialog-inline-actions">
+        <button id="btnSaveCustom" class="btn btn-primary" type="button" data-ui="customSaveBtn">Save Custom Prompts</button>
+        <button id="btnClearCustom" class="btn btn-ghost" type="button" data-ui="customClearBtn">Clear Custom Prompts</button>
+      </div>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="secret-scale.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer class="dialog-footer">
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More TaiOne tools</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <!-- ==================== DIALOG: PRIVATE RE-PEEK ==================== -->
+  <dialog id="repeekDialog" aria-labelledby="repeekHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="repeekHeading" data-ui="peekDialogTitle">Private Re-peek</h2>
+      <button id="btnCloseRepeek" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p class="dialog-note" data-ui="peekDialogHint">Choose your name, hold the card to peek, release to hide.</p>
+    <div id="repeekPlayerChips" class="repeek-chips"></div>
+    <button id="btnRepeekHold" class="peek-vault compact" type="button">
+      <span class="peek-face peek-cover" id="repeekCover">
+        <strong class="peek-prompt" data-ui="holdToPeek">Hold to Peek Your Number</strong>
+        <span class="peek-sub" data-ui="holdSub">Release to hide · Auto-locks on tab switch</span>
+      </span>
+      <span class="peek-face peek-secret" id="repeekSecret" hidden>
+        <span id="repeekNumbersContainer" class="peek-numbers-wrap"></span>
+      </span>
+    </button>
+    <button id="btnRepeekDone" class="btn btn-secondary full-w" type="button" data-ui="peekDialogClose">Done</button>
+  </dialog>
+
+  <!-- ==================== DIALOG: RESULT SHARE POSTER ==================== -->
+  <dialog id="posterDialog" aria-labelledby="posterHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="posterHeading" data-ui="posterTitle">Share Result Card</h2>
+      <button id="btnClosePoster" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <canvas id="posterCanvas" class="poster-canvas" width="900" height="1200" aria-label="Result card preview"></canvas>
+    <div class="dialog-inline-actions">
+      <button id="btnDownloadPoster" class="btn btn-primary" type="button" data-ui="posterDownload">Download PNG Card</button>
+      <button id="btnCopySummary" class="btn btn-secondary" type="button" data-ui="posterCopy">Copy Summary Text</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
