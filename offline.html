@@ -178,69 +178,22 @@ button, select, input, textarea, #offline {
 
 .screen.active { display: flex; }
 
-/* ==================== HERO & RULER ==================== */
+/* ==================== HERO ==================== */
 .hero {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 4px 0 2px;
-}
-
-.hero-kicker {
-  align-self: flex-start;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  color: var(--accent);
-  background: var(--accent-tint);
-  padding: 3px 10px;
-  border-radius: 999px;
+  gap: 2px;
+  padding: 0;
 }
 
 .hero-title {
   margin: 0;
-  font-size: clamp(1.3rem, 4.4vw, 1.75rem);
+  font-size: clamp(1.15rem, 4vw, 1.5rem);
   line-height: 1.25;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
-}
-
-.ruler-graphic {
-  margin-top: 4px;
-  padding: 8px 12px 6px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-}
-
-.ruler-ticks {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  height: 16px;
-  border-bottom: 1.5px solid var(--ink);
-}
-
-.ruler-ticks span {
-  width: 1.5px;
-  height: 7px;
-  background: var(--line-strong);
-}
-
-.ruler-ticks span.major {
-  width: 2px;
-  height: 14px;
-  background: var(--ink);
-}
-
-.ruler-labels {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 4px;
-  font-size: 0.76rem;
-  font-weight: 600;
   color: var(--ink-soft);
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 /* ==================== PANELS ==================== */
@@ -367,6 +320,29 @@ button, select, input, textarea, #offline {
 }
 
 /* ==================== PLAYER NAME CHIPS ==================== */
+.names-toggle-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-align: start;
+}
+
+.names-toggle-btn:active { background: var(--surface-2); }
+.names-chevron { flex-shrink: 0; transition: transform 160ms ease; }
+.names-toggle-btn[aria-expanded="true"] .names-chevron { transform: rotate(180deg); }
+
 .player-names-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
@@ -424,9 +400,9 @@ button, select, input, textarea, #offline {
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 4px;
-  min-height: 60px;
-  padding: 10px 12px;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 10px;
   border: 1.5px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--bg);
@@ -692,6 +668,34 @@ button, select, input, textarea, #offline {
   font-weight: 600;
   color: var(--accent);
   min-height: 1.4em;
+}
+
+/* ==================== STICKY TOPIC BAR ==================== */
+.sticky-topic-bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  box-shadow: 0 4px 14px rgba(29, 34, 32, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sticky-topic-prompt {
+  font-size: 0.92rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.sticky-topic-ends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.76rem;
 }
 
 /* ==================== TOPIC CARD ==================== */
@@ -1301,15 +1305,19 @@ dialog p { margin: 4px 0; font-size: 0.9rem; }
 .dialog-footer a, summary { color: var(--accent); }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
 
+.dialog-danger-zone {
+  padding-top: 10px;
+}
+
 /* ==================== TOAST ==================== */
 .toast {
   position: fixed;
-  inset-inline: 0;
-  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  inset: auto 0 max(16px, env(safe-area-inset-bottom, 0px)) 0;
   margin: 0 auto;
   width: fit-content;
   max-width: min(92vw, 24rem);
   padding: 10px 16px;
+  border: 0;
   border-radius: 999px;
   background: var(--ink);
   color: #fffdf8;
@@ -1323,9 +1331,14 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
   z-index: 20;
 }
 
-.toast.show {
+.toast.show,
+.toast:popover-open {
   opacity: 1;
   transform: translateY(0);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .drag-grip { display: none; }
 }
 
 /* ==================== RESPONSIVE ==================== */
@@ -1360,7 +1373,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
     <header class="topbar">
       <div class="brand">
         <strong id="appTitle">Secret Scale</strong>
-        <span class="version-line" dir="ltr"><small id="version">v001</small><span> · Beta</span><span> by TaiOne</span></span>
+        <span class="version-line" dir="ltr"><small id="version">v002</small><span> · Beta</span><span> by TaiOne</span></span>
       </div>
       <div class="topbar-actions">
         <button id="btnRestartTop" class="icon-btn" type="button" aria-label="Back to setup" hidden>
@@ -1390,22 +1403,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
       <!-- ==================== SCREEN 1: SETUP ==================== -->
       <section id="screen-setup" class="screen active" aria-labelledby="setupHeading">
         <div class="hero">
-          <span class="hero-kicker" data-ui="badge">Pass-and-Play · 100% Offline</span>
           <h1 class="hero-title" id="setupHeading" data-ui="subtitle">Describe the vibe, never say your number</h1>
-          <div class="ruler-graphic" dir="ltr" aria-hidden="true">
-            <div class="ruler-ticks">
-              <span></span><span></span><span></span><span></span><span class="major"></span>
-              <span></span><span></span><span></span><span></span><span class="major"></span>
-              <span></span><span></span><span></span><span></span><span class="major"></span>
-              <span></span><span></span><span></span><span></span><span class="major"></span>
-              <span></span>
-            </div>
-            <div class="ruler-labels">
-              <span data-ui="scaleLowTag">1 Low</span>
-              <span data-ui="scaleMidTag">50 Mid</span>
-              <span data-ui="scaleHighTag">100 High</span>
-            </div>
-          </div>
         </div>
 
         <section class="panel" aria-labelledby="cfgHeading">
@@ -1433,7 +1431,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
             </div>
           </div>
 
-          <div id="playerNamesGrid" class="player-names-grid"></div>
+          <button id="btnToggleNames" class="names-toggle-btn" type="button" aria-expanded="false" aria-controls="playerNamesGrid">
+            <span id="namesToggleLabel">Custom nicknames (default P1–P4)</span>
+            <svg class="names-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </button>
+          <div id="playerNamesGrid" class="player-names-grid" hidden></div>
         </section>
 
         <section class="panel" aria-labelledby="packHeading">
@@ -1452,14 +1456,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
               <path d="M8 9h8M8 13h5M8 17h3"/>
             </svg>
             <span data-ui="startBtn">Deal Numbers</span>
-          </button>
-          <button id="btnShareSetup" class="btn btn-secondary" type="button">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3v12"/>
-              <path d="m7 8 5-5 5 5"/>
-              <path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>
-            </svg>
-            <span data-ui="shareBtn">Share Game</span>
           </button>
         </div>
       </section>
@@ -1500,7 +1496,15 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
 
       <!-- ==================== SCREEN 3: DISCUSS & ORDER ==================== -->
       <section id="screen-discuss" class="screen" aria-labelledby="topicPromptText">
-        <article class="topic-card">
+        <div id="stickyTopicBar" class="sticky-topic-bar" hidden aria-hidden="true">
+          <strong id="stickyTopicPrompt" class="sticky-topic-prompt">—</strong>
+          <div class="sticky-topic-ends" dir="ltr">
+            <span class="end-chip low">1 · <span id="stickyTopicLow">—</span></span>
+            <span class="end-chip high">100 · <span id="stickyTopicHigh">—</span></span>
+          </div>
+        </div>
+
+        <article id="discussTopicCard" class="topic-card">
           <div class="topic-meta-row">
             <span class="topic-badge" id="topicPackBadge">Shared Prompt</span>
             <button id="btnRerollTopic" class="mini-btn" type="button">
@@ -1599,6 +1603,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
         <div id="revealControls" class="action-bar stack-mobile">
           <button id="btnRevealNext" class="btn btn-primary btn-lg" type="button">Reveal Next</button>
           <button id="btnRevealAll" class="btn btn-secondary" type="button" data-ui="revealAllBtn">Reveal All</button>
+          <button id="btnBackToOrder" class="btn btn-ghost" type="button" data-ui="backToOrderBtn">Back to Ordering</button>
         </div>
 
         <div id="resultControls" class="action-bar stack-mobile" hidden>
@@ -1633,7 +1638,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
       </ol>
       <div class="dialog-inline-actions">
         <button id="btnHelpShare" class="btn btn-secondary" type="button" data-ui="helpShareBtn">Share this game</button>
-        <button id="btnResetAll" class="btn btn-ghost danger-text" type="button" data-ui="helpResetAllBtn">Reset players &amp; defaults</button>
       </div>
     </section>
 
@@ -1644,8 +1648,12 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
       <p id="customStatus" class="dialog-note" role="status"></p>
       <div class="dialog-inline-actions">
         <button id="btnSaveCustom" class="btn btn-primary" type="button" data-ui="customSaveBtn">Save Custom Prompts</button>
-        <button id="btnClearCustom" class="btn btn-ghost" type="button" data-ui="customClearBtn">Clear Custom Prompts</button>
+        <button id="btnClearCustom" class="btn btn-ghost danger-text" type="button" data-ui="customClearBtn">Clear Custom Prompts</button>
       </div>
+    </section>
+
+    <section class="dialog-section dialog-danger-zone">
+      <button id="btnResetAll" class="btn btn-ghost danger-text full-w" type="button" data-ui="helpResetAllBtn">Reset players &amp; defaults</button>
     </section>
 
     <p data-text="fixedVersion"></p>
@@ -1711,9 +1719,9 @@ SOFTWARE.</pre></details>
     </div>
   </dialog>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -2541,16 +2549,10 @@ const PACK_LABELS = {
 const UI_TEXT = {
   'zh-TW': {
     appName: '秘密刻度',
-    betaBadge: 'Beta',
     soundOn: '音效開啟',
     soundOff: '音效靜音',
     restartTop: '返回設定',
-    shareTop: '分享',
-    badge: '一機傳玩 · 100% 離線',
     subtitle: '只准吹牛形容，不准報出數字',
-    scaleLowTag: '1 最小',
-    scaleMidTag: '50 中間',
-    scaleHighTag: '100 最大',
     cfgTitle: '玩家與難度',
     cfgPlayers: '人數（3–10 人）',
     cfgDifficulty: '難度模式',
@@ -2558,14 +2560,14 @@ const UI_TEXT = {
     diffDouble: '進階雙卡（2 張／人）',
     playersHintStandard: '{n} 人 · {cards} 張不重複數字',
     playersHintDouble: '{n} 人 · 每人 2 張，共 {cards} 張排序',
+    editNamesDefault: '自訂玩家暱稱（預設 玩家 1–{n}）',
+    editNamesCustom: '自訂玩家暱稱（已填 {filled} / {n} 位）',
     editNameAria: '編輯 {name} 的暱稱',
-    namePlaceholder: '輸入暱稱',
     packTitle: '選擇題庫包',
     packCountHint: '共 {n} 題',
     customEmptyHint: '「？」可貼上自訂題目',
     customPackCount: '{n} 題',
     startBtn: '發牌開始',
-    shareBtn: '分享給朋友',
     dealProgress: '傳遞第 {i} / {total} 位',
     dealPassTitle: '請傳給「{name}」',
     dealPassHint: '確認旁人沒在看螢幕，再按住下方卡片偷看。',
@@ -2584,17 +2586,17 @@ const UI_TEXT = {
     noNumbersRule: '禁止報出數字！只用口頭描述，從 1 到 100 排好順序。',
     peekSelfBtn: '忘了數字？防偷看重看',
     orderTitle: '排出由小到大的順序',
-    orderHint: '可拖曳卡片、按 ▲▼ 移動，或點選兩張交換位置。',
+    orderHint: '點選兩張交換位置，或按 ▲▼ 調整順序（桌機亦可拖曳）。',
     slotLowEnd: '1 端（最小）',
     slotHighEnd: '100 端（最大）',
     moveUpAria: '上移 {name}',
     moveDownAria: '下移 {name}',
     swapSelectedHint: '已選取「{name}」，點另一張交換（再點取消）',
     goRevealBtn: '排好了，開始揭牌！',
-    revealTag: '依序揭牌',
     revealProgress: '已翻開 {done} / {total} 張',
     revealNextBtn: '揭開下一張（{name}）',
     revealAllBtn: '全部揭曉',
+    backToOrderBtn: '回到排序微調',
     tapToReveal: '點擊揭牌',
     waitingReveal: '等待揭牌',
     bustBanner: '爆掉！',
@@ -2602,7 +2604,7 @@ const UI_TEXT = {
     resultPerfectTitle: '完美過關！全員升序成功',
     resultPerfectSub: '{total} 張秘密數字由小到大一氣呵成，0 處斷裂！',
     resultBustTitle: '可惜爆掉了！共 {busts} 處斷裂',
-    resultBustSub: '連續安全開出 {streak} 張 · 來看看理想排序對照。',
+    resultBustSub: '最佳連續升序 {streak} 張 · 來看看理想排序對照。',
     idealOrderTitle: '理想升序對照',
     statCards: '總牌數',
     statBusts: '斷裂點',
@@ -2615,7 +2617,7 @@ const UI_TEXT = {
     peekDialogHint: '選你的名字，按住下方卡片偷看，放開自動隱藏。',
     peekDialogClose: '關上',
     posterTitle: '結算分享卡',
-    posterDownload: '下載分享圖 (PNG)',
+    posterDownload: '分享 / 下載圖片 (PNG)',
     posterCopy: '複製戰報文字',
     posterPerfect: '完美過關',
     posterBusted: '爆掉 · {n} 處斷裂',
@@ -2636,11 +2638,13 @@ const UI_TEXT = {
     helpShareBtn: '分享這個遊戲',
     helpResetAllBtn: '重置玩家名單與預設',
     confirmRestart: '確定要中止這回合並返回設定嗎？',
+    confirmClearCustom: '確定要清空全部自訂題目嗎？',
     confirmResetAll: '確定要清除自訂名單並恢復預設設定嗎？',
     shareTextApp: '來玩「秘密刻度 Secret Scale」！一機傳玩防偷看、90 題吹牛排座位派對遊戲（100% 離線）：',
     copiedToast: '已複製到剪貼簿',
     copyFailedToast: '無法自動複製，請手動選取',
     posterDownloaded: '已產生並下載分享圖',
+    posterSharedToast: '已開啟系統分享',
     roundSwapped: '已換新題目（數字不變）',
     defaultPlayerPrefix: '玩家 ',
     customLowDefault: '最小 / 最弱',
@@ -2650,16 +2654,10 @@ const UI_TEXT = {
   },
   en: {
     appName: 'Secret Scale',
-    betaBadge: 'Beta',
     soundOn: 'Sound on',
     soundOff: 'Sound muted',
     restartTop: 'Back to setup',
-    shareTop: 'Share',
-    badge: 'Pass-and-Play · 100% Offline',
     subtitle: 'Describe the vibe, never say your number',
-    scaleLowTag: '1 Low',
-    scaleMidTag: '50 Mid',
-    scaleHighTag: '100 High',
     cfgTitle: 'Players & Difficulty',
     cfgPlayers: 'Players (3–10)',
     cfgDifficulty: 'Difficulty',
@@ -2667,14 +2665,14 @@ const UI_TEXT = {
     diffDouble: 'Double Card (2 cards each)',
     playersHintStandard: '{n} players · {cards} unique numbers',
     playersHintDouble: '{n} players · 2 each ({cards} cards to order)',
+    editNamesDefault: 'Custom nicknames (default P1–P{n})',
+    editNamesCustom: 'Custom nicknames ({filled} / {n} set)',
     editNameAria: 'Edit nickname for {name}',
-    namePlaceholder: 'Nickname',
     packTitle: 'Prompt Pack',
     packCountHint: '{n} prompts',
     customEmptyHint: 'Paste custom prompts inside “?”',
     customPackCount: '{n} custom',
     startBtn: 'Deal Numbers',
-    shareBtn: 'Share Game',
     dealProgress: 'Passing {i} / {total}',
     dealPassTitle: 'Pass to {name}',
     dealPassHint: 'Make sure nobody else is peeking, then hold below to view.',
@@ -2693,17 +2691,17 @@ const UI_TEXT = {
     noNumbersRule: 'No numbers allowed! Describe clues out loud and line up from 1 to 100.',
     peekSelfBtn: 'Forgot? Private Re-peek',
     orderTitle: 'Line Up From Lowest to Highest',
-    orderHint: 'Drag cards, tap ▲▼ arrows, or tap two cards to swap.',
+    orderHint: 'Tap two cards to swap, or use ▲▼ arrows (drag on desktop).',
     slotLowEnd: '1 End (Low)',
     slotHighEnd: '100 End (High)',
     moveUpAria: 'Move {name} up',
     moveDownAria: 'Move {name} down',
     swapSelectedHint: 'Selected {name} — tap another card to swap (tap again to cancel)',
     goRevealBtn: 'Order Locked, Start Reveal!',
-    revealTag: 'Sequential Reveal',
     revealProgress: 'Revealed {done} / {total}',
     revealNextBtn: 'Reveal Next ({name})',
     revealAllBtn: 'Reveal All',
+    backToOrderBtn: 'Back to Ordering',
     tapToReveal: 'Tap to reveal',
     waitingReveal: 'Up next',
     bustBanner: 'BUST!',
@@ -2711,11 +2709,11 @@ const UI_TEXT = {
     resultPerfectTitle: 'Perfect Run! Ascending Clear',
     resultPerfectSub: 'All {total} secret numbers rose in order with 0 breaks!',
     resultBustTitle: 'Busted! {busts} Break Point(s)',
-    resultBustSub: 'Opening streak: {streak} safe card(s). Compare with the ideal order below.',
+    resultBustSub: 'Best ascending streak: {streak} card(s). Compare with the ideal order below.',
     idealOrderTitle: 'Ideal Ascending Order',
     statCards: 'Cards',
     statBusts: 'Breaks',
-    statStreak: 'Streak',
+    statStreak: 'Best Streak',
     statPack: 'Pack',
     nextRoundBtn: 'Next Round (Same Group)',
     shareCardBtn: 'Result Card',
@@ -2724,7 +2722,7 @@ const UI_TEXT = {
     peekDialogHint: 'Choose your name, hold the card to peek, release to hide.',
     peekDialogClose: 'Done',
     posterTitle: 'Share Result Card',
-    posterDownload: 'Download PNG Card',
+    posterDownload: 'Share / Download PNG',
     posterCopy: 'Copy Summary Text',
     posterPerfect: 'PERFECT CLEAR',
     posterBusted: 'BUSTED · {n} break(s)',
@@ -2745,11 +2743,13 @@ const UI_TEXT = {
     helpShareBtn: 'Share this game',
     helpResetAllBtn: 'Reset players & defaults',
     confirmRestart: 'Stop this round and return to setup?',
+    confirmClearCustom: 'Clear all custom prompts?',
     confirmResetAll: 'Clear custom names and reset defaults?',
     shareTextApp: 'Play Secret Scale — offline 1–100 cooperative bluff-and-order party game (90 prompts, one phone):',
     copiedToast: 'Copied to clipboard',
     copyFailedToast: 'Copy unavailable — please select manually',
     posterDownloaded: 'Result card PNG downloaded',
+    posterSharedToast: 'Opened share sheet',
     roundSwapped: 'New prompt drawn (numbers kept)',
     defaultPlayerPrefix: 'P',
     customLowDefault: 'Lowest / Weakest',
@@ -2828,10 +2828,12 @@ function dealUniqueNumbers(totalCards, rng = Math.random) {
 function evaluateRevealSequence(values) {
   const breaks = [];
   let maxStreak = 0;
+  let currentStreak = 0;
   let openingSafe = 0;
   let brokeYet = false;
   for (let i = 0; i < values.length; i++) {
     if (i === 0) {
+      currentStreak = 1;
       maxStreak = 1;
       openingSafe = 1;
       continue;
@@ -2844,9 +2846,11 @@ function evaluateRevealSequence(values) {
         diff: values[i - 1] - values[i]
       });
       brokeYet = true;
-    } else if (!brokeYet) {
-      openingSafe++;
-      maxStreak = openingSafe;
+      currentStreak = 1;
+    } else {
+      currentStreak++;
+      if (!brokeYet) openingSafe++;
+      if (currentStreak > maxStreak) maxStreak = currentStreak;
     }
   }
   return {
@@ -2926,7 +2930,7 @@ if (typeof document !== 'undefined') {
   let orderCards = []; // [{ cardId, playerIndex, playerName, slotTag, value }]
   let selectedSwapCardId = null;
   let revealedCount = 0;
-  let bustedSoFar = false;
+  let namesExpanded = false;
   let repeekPlayerIdx = 0;
   let toastTimer = null;
   let audioCtx = null;
@@ -3047,8 +3051,12 @@ if (typeof document !== 'undefined') {
     const node = el('toast');
     node.textContent = msg;
     node.classList.add('show');
+    try { node.showPopover?.(); } catch {}
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => node.classList.remove('show'), 1900);
+    toastTimer = setTimeout(() => {
+      node.classList.remove('show');
+      try { node.hidePopover?.(); } catch {}
+    }, 1900);
   }
 
   // ---------- Secret hide & tab-switch lock ----------
@@ -3082,6 +3090,10 @@ if (typeof document !== 'undefined') {
       el('screen-' + key).classList.toggle('active', key === name);
     }
     el('btnRestartTop').hidden = name === 'setup';
+    if (name !== 'discuss') {
+      const sticky = el('stickyTopicBar');
+      if (sticky) sticky.hidden = true;
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
@@ -3164,8 +3176,14 @@ if (typeof document !== 'undefined') {
     dbl.classList.toggle('active', config.cardsPerPlayer === 2);
     dbl.setAttribute('aria-checked', String(config.cardsPerPlayer === 2));
 
-    // Player nickname inputs
+    // Player nickname inputs (collapsed by default for compact first screen)
+    const filledNames = config.customNames.slice(0, config.playerCount).filter(n => (n || '').trim()).length;
+    el('namesToggleLabel').textContent = filledNames > 0
+      ? formatText(t.editNamesCustom, { filled: filledNames, n: config.playerCount })
+      : formatText(t.editNamesDefault, { n: config.playerCount });
+    el('btnToggleNames').setAttribute('aria-expanded', String(namesExpanded));
     const grid = el('playerNamesGrid');
+    grid.hidden = !namesExpanded;
     grid.replaceChildren();
     for (let i = 0; i < config.playerCount; i++) {
       const wrap = makeEl('label', 'player-name-field');
@@ -3180,6 +3198,10 @@ if (typeof document !== 'undefined') {
       input.addEventListener('input', () => {
         config.customNames[i] = input.value.slice(0, 18);
         saveConfig();
+        const filledNow = config.customNames.slice(0, config.playerCount).filter(n => (n || '').trim()).length;
+        el('namesToggleLabel').textContent = filledNow > 0
+          ? formatText(ui().editNamesCustom, { filled: filledNow, n: config.playerCount })
+          : formatText(ui().editNamesDefault, { n: config.playerCount });
       });
       wrap.append(input);
       grid.append(wrap);
@@ -3258,7 +3280,6 @@ if (typeof document !== 'undefined') {
     peekedCurrent = false;
     selectedSwapCardId = null;
     revealedCount = 0;
-    bustedSoFar = false;
     activeTopic = pickNextTopic();
     playDeal();
     renderDeal();
@@ -3322,6 +3343,22 @@ if (typeof document !== 'undefined') {
     el('topicPromptText').textContent = activeTopic.prompt;
     el('topicLowLabel').textContent = activeTopic.low;
     el('topicHighLabel').textContent = activeTopic.high;
+    el('stickyTopicPrompt').textContent = activeTopic.prompt;
+    el('stickyTopicLow').textContent = activeTopic.low;
+    el('stickyTopicHigh').textContent = activeTopic.high;
+  }
+
+  if (typeof IntersectionObserver !== 'undefined') {
+    const topicObserver = new IntersectionObserver(entries => {
+      const entry = entries[0];
+      const sticky = el('stickyTopicBar');
+      if (!sticky) return;
+      const showSticky = phase === 'discuss' && entry && !entry.isIntersecting;
+      sticky.hidden = !showSticky;
+      sticky.setAttribute('aria-hidden', String(!showSticky));
+    }, { threshold: 0 });
+    const topicCardNode = el('discussTopicCard');
+    if (topicCardNode) topicObserver.observe(topicCardNode);
   }
 
   function swapOrderIndices(a, b) {
@@ -3506,6 +3543,7 @@ if (typeof document !== 'undefined') {
 
     const finished = revealedCount >= total && total > 0;
     el('revealControls').hidden = finished;
+    el('btnBackToOrder').hidden = revealedCount > 0;
     el('resultControls').hidden = !finished;
     el('resultBanner').hidden = !finished;
     el('idealPanel').hidden = !finished;
@@ -3524,10 +3562,10 @@ if (typeof document !== 'undefined') {
         : formatText(t.resultBustTitle, { busts: evalNow.breakCount });
       el('resultSub').textContent = evalNow.perfect
         ? formatText(t.resultPerfectSub, { total })
-        : formatText(t.resultBustSub, { streak: evalNow.openingStreak });
+        : formatText(t.resultBustSub, { streak: evalNow.maxStreak });
       el('statCards').textContent = String(total);
       el('statBusts').textContent = String(evalNow.breakCount);
-      el('statStreak').textContent = String(evalNow.openingStreak);
+      el('statStreak').textContent = String(evalNow.maxStreak);
       el('statPack').textContent = activeTopic?.pack === 'custom'
         ? t.customPackName
         : getPackLabel(activeTopic?.pack || config.packId, lang);
@@ -3551,7 +3589,6 @@ if (typeof document !== 'undefined') {
     const curr = orderCards[revealedCount].value;
     revealedCount++;
     if (prev !== null && curr < prev) {
-      bustedSoFar = true;
       playBust();
     } else {
       playFlipByValue(curr);
@@ -3649,25 +3686,33 @@ if (typeof document !== 'undefined') {
   }
 
   function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
-    const chars = [...String(text || '')];
+    const raw = String(text || '').trim();
+    if (!raw) return y + lineHeight;
+    // Tokenize into Latin words/spaces and individual CJK characters so English words don't split mid-word
+    const tokens = raw.match(/[A-Za-z0-9'’-]+|\s+|./gu) || [];
     let line = '';
     let lines = 0;
-    for (let i = 0; i < chars.length; i++) {
-      const test = line + chars[i];
-      if (ctx.measureText(test).width > maxWidth && line) {
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i];
+      const test = line + token;
+      if (ctx.measureText(test).width > maxWidth && line.trim()) {
         lines++;
         if (lines >= maxLines) {
-          ctx.fillText(line.slice(0, -1) + '…', x, y);
+          let clipped = line.trimEnd();
+          while (clipped.length > 1 && ctx.measureText(clipped + '…').width > maxWidth) {
+            clipped = clipped.slice(0, -1);
+          }
+          ctx.fillText(clipped + '…', x, y, maxWidth);
           return y + lineHeight;
         }
-        ctx.fillText(line, x, y);
+        ctx.fillText(line.trimEnd(), x, y, maxWidth);
         y += lineHeight;
-        line = chars[i];
+        line = token.trimStart();
       } else {
         line = test;
       }
     }
-    if (line) ctx.fillText(line, x, y);
+    if (line.trim()) ctx.fillText(line.trimEnd(), x, y, maxWidth);
     return y + lineHeight;
   }
 
@@ -3716,11 +3761,11 @@ if (typeof document !== 'undefined') {
     ctx.fillStyle = ink;
     ctx.font = '700 42px system-ui, "Noto Sans TC", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(t.appName, 72, 174);
+    ctx.fillText(t.appName, 72, 174, 480);
     ctx.fillStyle = soft;
     ctx.font = '600 22px system-ui, sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(RELEASE + ' · Beta · TaiOne', W - 72, 172);
+    ctx.fillText(RELEASE + ' · Beta · TaiOne', W - 72, 172, 260);
 
     // Status pill
     ctx.fillStyle = tone;
@@ -3731,7 +3776,7 @@ if (typeof document !== 'undefined') {
     const statusText = evalAll.perfect
       ? t.posterPerfect
       : formatText(t.posterBusted, { n: evalAll.breakCount });
-    ctx.fillText(statusText, W / 2, 268);
+    ctx.fillText(statusText, W / 2, 268, W - 180);
 
     // Topic card
     ctx.fillStyle = card;
@@ -3744,59 +3789,106 @@ if (typeof document !== 'undefined') {
     ctx.textAlign = 'left';
     ctx.font = '700 32px system-ui, "Noto Sans TC", sans-serif';
     wrapCanvasText(ctx, activeTopic?.prompt || '', 100, 380, W - 200, 42, 2);
+    const endMaxW = Math.floor((W - 220) / 2);
     ctx.font = '600 22px system-ui, "Noto Sans TC", sans-serif';
     ctx.fillStyle = accent;
-    ctx.fillText('1: ' + (activeTopic?.low || ''), 100, 456);
+    ctx.fillText('1: ' + (activeTopic?.low || ''), 100, 456, endMaxW);
     ctx.fillStyle = amber;
     ctx.textAlign = 'right';
-    ctx.fillText('100: ' + (activeTopic?.high || ''), W - 100, 456);
+    ctx.fillText('100: ' + (activeTopic?.high || ''), W - 100, 456, endMaxW);
 
-    // Ordered cards list
+    // Ordered cards list (single column up to 10 cards, two columns for 11–20 cards to keep ≥20px readable font)
     const breakSet = new Set(evalAll.breaks.map(b => b.index));
-    const maxRows = orderCards.length;
+    const total = orderCards.length;
+    const twoCol = total > 10;
     const availH = 560;
-    const rowH = Math.min(62, Math.floor(availH / Math.max(1, maxRows)));
-    let y = 514;
-    orderCards.forEach((item, idx) => {
-      const bust = breakSet.has(idx);
-      ctx.fillStyle = bust ? '#faeaea' : card;
-      ctx.fillRect(72, y, W - 144, rowH - 6);
-      ctx.strokeStyle = bust ? danger : '#d4cec0';
-      ctx.lineWidth = bust ? 3 : 1.5;
-      ctx.strokeRect(72, y, W - 144, rowH - 6);
+    const listTop = 508;
 
-      ctx.fillStyle = soft;
-      ctx.textAlign = 'left';
-      ctx.font = `700 ${Math.min(24, rowH - 22)}px system-ui, sans-serif`;
-      ctx.fillText(String(idx + 1), 94, y + rowH * 0.62);
+    if (!twoCol) {
+      const rowH = Math.min(62, Math.max(50, Math.floor(availH / Math.max(1, total))));
+      const nameSize = Math.max(20, Math.min(24, rowH - 22));
+      const numSize = Math.max(26, Math.min(30, rowH - 18));
+      orderCards.forEach((item, idx) => {
+        const y = listTop + idx * rowH;
+        const bust = breakSet.has(idx);
+        ctx.fillStyle = bust ? '#faeaea' : card;
+        ctx.fillRect(72, y, W - 144, rowH - 6);
+        ctx.strokeStyle = bust ? danger : '#d4cec0';
+        ctx.lineWidth = bust ? 3 : 1.5;
+        ctx.strokeRect(72, y, W - 144, rowH - 6);
 
-      ctx.fillStyle = ink;
-      const pName = item.playerName + (item.slotTag ? ' · ' + item.slotTag : '');
-      ctx.fillText(pName, 146, y + rowH * 0.62);
+        ctx.fillStyle = soft;
+        ctx.textAlign = 'left';
+        ctx.font = `700 ${nameSize}px system-ui, sans-serif`;
+        ctx.fillText(String(idx + 1), 94, y + rowH * 0.62, 40);
 
-      // Bar
-      const bx = 430;
-      const bw = 270;
-      ctx.fillStyle = '#eae4d7';
-      ctx.fillRect(bx, y + rowH * 0.36, bw, 12);
-      ctx.fillStyle = bust ? danger : accent;
-      ctx.fillRect(bx, y + rowH * 0.36, Math.max(6, (item.value / 100) * bw), 12);
+        ctx.fillStyle = ink;
+        const pName = item.playerName + (item.slotTag ? ' · ' + item.slotTag : '');
+        ctx.fillText(pName, 146, y + rowH * 0.62, 268);
 
-      ctx.fillStyle = bust ? danger : accent;
-      ctx.textAlign = 'right';
-      ctx.font = `800 ${Math.min(30, rowH - 18)}px system-ui, sans-serif`;
-      ctx.fillText(String(item.value), W - 96, y + rowH * 0.66);
+        const bx = 430;
+        const bw = 270;
+        ctx.fillStyle = '#eae4d7';
+        ctx.fillRect(bx, y + rowH * 0.36, bw, 12);
+        ctx.fillStyle = bust ? danger : accent;
+        ctx.fillRect(bx, y + rowH * 0.36, Math.max(6, (item.value / 100) * bw), 12);
 
-      y += rowH;
-    });
+        ctx.fillStyle = bust ? danger : accent;
+        ctx.textAlign = 'right';
+        ctx.font = `800 ${numSize}px system-ui, sans-serif`;
+        ctx.fillText(String(item.value), W - 96, y + rowH * 0.66, 80);
+      });
+    } else {
+      const rowsPerCol = Math.ceil(total / 2);
+      const colGap = 16;
+      const colW = Math.floor((W - 144 - colGap) / 2);
+      const rowH = Math.min(56, Math.max(48, Math.floor(availH / rowsPerCol)));
+      const nameSize = 20;
+      const numSize = 24;
+      orderCards.forEach((item, idx) => {
+        const col = idx < rowsPerCol ? 0 : 1;
+        const row = col === 0 ? idx : idx - rowsPerCol;
+        const x = 72 + col * (colW + colGap);
+        const y = listTop + row * rowH;
+        const bust = breakSet.has(idx);
+
+        ctx.fillStyle = bust ? '#faeaea' : card;
+        ctx.fillRect(x, y, colW, rowH - 6);
+        ctx.strokeStyle = bust ? danger : '#d4cec0';
+        ctx.lineWidth = bust ? 3 : 1.5;
+        ctx.strokeRect(x, y, colW, rowH - 6);
+
+        ctx.fillStyle = soft;
+        ctx.textAlign = 'left';
+        ctx.font = '700 18px system-ui, sans-serif';
+        ctx.fillText(String(idx + 1), x + 12, y + rowH * 0.62, 28);
+
+        ctx.fillStyle = ink;
+        ctx.font = `700 ${nameSize}px system-ui, "Noto Sans TC", sans-serif`;
+        const pName = item.playerName + (item.slotTag ? ' · ' + item.slotTag : '');
+        ctx.fillText(pName, x + 46, y + rowH * 0.62, 162);
+
+        const bx = x + 216;
+        const bw = 82;
+        ctx.fillStyle = '#eae4d7';
+        ctx.fillRect(bx, y + rowH * 0.38, bw, 10);
+        ctx.fillStyle = bust ? danger : accent;
+        ctx.fillRect(bx, y + rowH * 0.38, Math.max(5, (item.value / 100) * bw), 10);
+
+        ctx.fillStyle = bust ? danger : accent;
+        ctx.textAlign = 'right';
+        ctx.font = `800 ${numSize}px system-ui, sans-serif`;
+        ctx.fillText(String(item.value), x + colW - 14, y + rowH * 0.65, 52);
+      });
+    }
 
     // Footer
     ctx.fillStyle = soft;
     ctx.textAlign = 'center';
     ctx.font = '600 21px system-ui, "Noto Sans TC", sans-serif';
-    ctx.fillText(t.posterSub, W / 2, H - 96);
+    ctx.fillText(t.posterSub, W / 2, H - 96, W - 144);
     ctx.font = '500 20px system-ui, sans-serif';
-    ctx.fillText('peterkuo.github.io/secret-scale/', W / 2, H - 64);
+    ctx.fillText('peterkuo.github.io/secret-scale/', W / 2, H - 64, W - 144);
   }
 
   // ---------- Full translation refresh ----------
@@ -3914,8 +4006,14 @@ if (typeof document !== 'undefined') {
     renderSetup();
   });
 
+  el('btnToggleNames').addEventListener('click', () => {
+    namesExpanded = !namesExpanded;
+    playTick();
+    el('btnToggleNames').setAttribute('aria-expanded', String(namesExpanded));
+    el('playerNamesGrid').hidden = !namesExpanded;
+  });
+
   el('btnStartDeal').addEventListener('click', startNewRound);
-  el('btnShareSetup').addEventListener('click', shareApp);
   el('btnHelpShare').addEventListener('click', shareApp);
 
   bindHoldToPeek('btnHoldPeek', 'peekCover', 'peekSecret', () => {
@@ -3976,10 +4074,17 @@ if (typeof document !== 'undefined') {
   el('btnGoReveal').addEventListener('click', () => {
     selectedSwapCardId = null;
     revealedCount = 0;
-    bustedSoFar = false;
     playTick();
     renderReveal();
     showScreen('reveal');
+  });
+
+  el('btnBackToOrder').addEventListener('click', () => {
+    if (revealedCount > 0) return;
+    playTick();
+    renderDiscussTopic();
+    renderOrderList();
+    showScreen('discuss');
   });
 
   el('btnRevealNext').addEventListener('click', revealNextCard);
@@ -3994,9 +4099,8 @@ if (typeof document !== 'undefined') {
     drawResultPoster();
     el('posterDialog').showModal();
   });
-  el('btnDownloadPoster').addEventListener('click', () => {
-    drawResultPoster();
-    const canvas = el('posterCanvas');
+
+  function downloadPosterFallback(canvas) {
     const url = canvas.toDataURL('image/png');
     const a = document.createElement('a');
     a.download = `secret-scale-${RELEASE}.png`;
@@ -4005,6 +4109,27 @@ if (typeof document !== 'undefined') {
     a.click();
     a.remove();
     showToast(ui().posterDownloaded);
+  }
+
+  el('btnDownloadPoster').addEventListener('click', async () => {
+    drawResultPoster();
+    const canvas = el('posterCanvas');
+    if (navigator.share && navigator.canShare && typeof canvas.toBlob === 'function') {
+      try {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (blob) {
+          const file = new File([blob], `secret-scale-${RELEASE}.png`, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: ui().appName, text: buildSummaryText() });
+            showToast(ui().posterSharedToast);
+            return;
+          }
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    downloadPosterFallback(canvas);
   });
   el('btnCopySummary').addEventListener('click', () => copyText(buildSummaryText()));
 
@@ -4025,6 +4150,11 @@ if (typeof document !== 'undefined') {
   });
 
   el('btnClearCustom').addEventListener('click', () => {
+    if (!customRaw.trim() && !el('customInput').value.trim()) {
+      showToast(ui().customEmptyToast);
+      return;
+    }
+    if (!window.confirm(ui().confirmClearCustom)) return;
     customRaw = '';
     el('customInput').value = '';
     saveCustom();

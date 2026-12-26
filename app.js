@@ -18,10 +18,12 @@ function dealUniqueNumbers(totalCards, rng = Math.random) {
 function evaluateRevealSequence(values) {
   const breaks = [];
   let maxStreak = 0;
+  let currentStreak = 0;
   let openingSafe = 0;
   let brokeYet = false;
   for (let i = 0; i < values.length; i++) {
     if (i === 0) {
+      currentStreak = 1;
       maxStreak = 1;
       openingSafe = 1;
       continue;
@@ -34,9 +36,11 @@ function evaluateRevealSequence(values) {
         diff: values[i - 1] - values[i]
       });
       brokeYet = true;
-    } else if (!brokeYet) {
-      openingSafe++;
-      maxStreak = openingSafe;
+      currentStreak = 1;
+    } else {
+      currentStreak++;
+      if (!brokeYet) openingSafe++;
+      if (currentStreak > maxStreak) maxStreak = currentStreak;
     }
   }
   return {
@@ -116,7 +120,7 @@ if (typeof document !== 'undefined') {
   let orderCards = []; // [{ cardId, playerIndex, playerName, slotTag, value }]
   let selectedSwapCardId = null;
   let revealedCount = 0;
-  let bustedSoFar = false;
+  let namesExpanded = false;
   let repeekPlayerIdx = 0;
   let toastTimer = null;
   let audioCtx = null;
@@ -237,8 +241,12 @@ if (typeof document !== 'undefined') {
     const node = el('toast');
     node.textContent = msg;
     node.classList.add('show');
+    try { node.showPopover?.(); } catch {}
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => node.classList.remove('show'), 1900);
+    toastTimer = setTimeout(() => {
+      node.classList.remove('show');
+      try { node.hidePopover?.(); } catch {}
+    }, 1900);
   }
 
   // ---------- Secret hide & tab-switch lock ----------
@@ -272,6 +280,10 @@ if (typeof document !== 'undefined') {
       el('screen-' + key).classList.toggle('active', key === name);
     }
     el('btnRestartTop').hidden = name === 'setup';
+    if (name !== 'discuss') {
+      const sticky = el('stickyTopicBar');
+      if (sticky) sticky.hidden = true;
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
@@ -354,8 +366,14 @@ if (typeof document !== 'undefined') {
     dbl.classList.toggle('active', config.cardsPerPlayer === 2);
     dbl.setAttribute('aria-checked', String(config.cardsPerPlayer === 2));
 
-    // Player nickname inputs
+    // Player nickname inputs (collapsed by default for compact first screen)
+    const filledNames = config.customNames.slice(0, config.playerCount).filter(n => (n || '').trim()).length;
+    el('namesToggleLabel').textContent = filledNames > 0
+      ? formatText(t.editNamesCustom, { filled: filledNames, n: config.playerCount })
+      : formatText(t.editNamesDefault, { n: config.playerCount });
+    el('btnToggleNames').setAttribute('aria-expanded', String(namesExpanded));
     const grid = el('playerNamesGrid');
+    grid.hidden = !namesExpanded;
     grid.replaceChildren();
     for (let i = 0; i < config.playerCount; i++) {
       const wrap = makeEl('label', 'player-name-field');
@@ -370,6 +388,10 @@ if (typeof document !== 'undefined') {
       input.addEventListener('input', () => {
         config.customNames[i] = input.value.slice(0, 18);
         saveConfig();
+        const filledNow = config.customNames.slice(0, config.playerCount).filter(n => (n || '').trim()).length;
+        el('namesToggleLabel').textContent = filledNow > 0
+          ? formatText(ui().editNamesCustom, { filled: filledNow, n: config.playerCount })
+          : formatText(ui().editNamesDefault, { n: config.playerCount });
       });
       wrap.append(input);
       grid.append(wrap);
@@ -448,7 +470,6 @@ if (typeof document !== 'undefined') {
     peekedCurrent = false;
     selectedSwapCardId = null;
     revealedCount = 0;
-    bustedSoFar = false;
     activeTopic = pickNextTopic();
     playDeal();
     renderDeal();
@@ -512,6 +533,22 @@ if (typeof document !== 'undefined') {
     el('topicPromptText').textContent = activeTopic.prompt;
     el('topicLowLabel').textContent = activeTopic.low;
     el('topicHighLabel').textContent = activeTopic.high;
+    el('stickyTopicPrompt').textContent = activeTopic.prompt;
+    el('stickyTopicLow').textContent = activeTopic.low;
+    el('stickyTopicHigh').textContent = activeTopic.high;
+  }
+
+  if (typeof IntersectionObserver !== 'undefined') {
+    const topicObserver = new IntersectionObserver(entries => {
+      const entry = entries[0];
+      const sticky = el('stickyTopicBar');
+      if (!sticky) return;
+      const showSticky = phase === 'discuss' && entry && !entry.isIntersecting;
+      sticky.hidden = !showSticky;
+      sticky.setAttribute('aria-hidden', String(!showSticky));
+    }, { threshold: 0 });
+    const topicCardNode = el('discussTopicCard');
+    if (topicCardNode) topicObserver.observe(topicCardNode);
   }
 
   function swapOrderIndices(a, b) {
@@ -696,6 +733,7 @@ if (typeof document !== 'undefined') {
 
     const finished = revealedCount >= total && total > 0;
     el('revealControls').hidden = finished;
+    el('btnBackToOrder').hidden = revealedCount > 0;
     el('resultControls').hidden = !finished;
     el('resultBanner').hidden = !finished;
     el('idealPanel').hidden = !finished;
@@ -714,10 +752,10 @@ if (typeof document !== 'undefined') {
         : formatText(t.resultBustTitle, { busts: evalNow.breakCount });
       el('resultSub').textContent = evalNow.perfect
         ? formatText(t.resultPerfectSub, { total })
-        : formatText(t.resultBustSub, { streak: evalNow.openingStreak });
+        : formatText(t.resultBustSub, { streak: evalNow.maxStreak });
       el('statCards').textContent = String(total);
       el('statBusts').textContent = String(evalNow.breakCount);
-      el('statStreak').textContent = String(evalNow.openingStreak);
+      el('statStreak').textContent = String(evalNow.maxStreak);
       el('statPack').textContent = activeTopic?.pack === 'custom'
         ? t.customPackName
         : getPackLabel(activeTopic?.pack || config.packId, lang);
@@ -741,7 +779,6 @@ if (typeof document !== 'undefined') {
     const curr = orderCards[revealedCount].value;
     revealedCount++;
     if (prev !== null && curr < prev) {
-      bustedSoFar = true;
       playBust();
     } else {
       playFlipByValue(curr);
@@ -839,25 +876,33 @@ if (typeof document !== 'undefined') {
   }
 
   function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
-    const chars = [...String(text || '')];
+    const raw = String(text || '').trim();
+    if (!raw) return y + lineHeight;
+    // Tokenize into Latin words/spaces and individual CJK characters so English words don't split mid-word
+    const tokens = raw.match(/[A-Za-z0-9'’-]+|\s+|./gu) || [];
     let line = '';
     let lines = 0;
-    for (let i = 0; i < chars.length; i++) {
-      const test = line + chars[i];
-      if (ctx.measureText(test).width > maxWidth && line) {
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i];
+      const test = line + token;
+      if (ctx.measureText(test).width > maxWidth && line.trim()) {
         lines++;
         if (lines >= maxLines) {
-          ctx.fillText(line.slice(0, -1) + '…', x, y);
+          let clipped = line.trimEnd();
+          while (clipped.length > 1 && ctx.measureText(clipped + '…').width > maxWidth) {
+            clipped = clipped.slice(0, -1);
+          }
+          ctx.fillText(clipped + '…', x, y, maxWidth);
           return y + lineHeight;
         }
-        ctx.fillText(line, x, y);
+        ctx.fillText(line.trimEnd(), x, y, maxWidth);
         y += lineHeight;
-        line = chars[i];
+        line = token.trimStart();
       } else {
         line = test;
       }
     }
-    if (line) ctx.fillText(line, x, y);
+    if (line.trim()) ctx.fillText(line.trimEnd(), x, y, maxWidth);
     return y + lineHeight;
   }
 
@@ -906,11 +951,11 @@ if (typeof document !== 'undefined') {
     ctx.fillStyle = ink;
     ctx.font = '700 42px system-ui, "Noto Sans TC", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(t.appName, 72, 174);
+    ctx.fillText(t.appName, 72, 174, 480);
     ctx.fillStyle = soft;
     ctx.font = '600 22px system-ui, sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(RELEASE + ' · Beta · TaiOne', W - 72, 172);
+    ctx.fillText(RELEASE + ' · Beta · TaiOne', W - 72, 172, 260);
 
     // Status pill
     ctx.fillStyle = tone;
@@ -921,7 +966,7 @@ if (typeof document !== 'undefined') {
     const statusText = evalAll.perfect
       ? t.posterPerfect
       : formatText(t.posterBusted, { n: evalAll.breakCount });
-    ctx.fillText(statusText, W / 2, 268);
+    ctx.fillText(statusText, W / 2, 268, W - 180);
 
     // Topic card
     ctx.fillStyle = card;
@@ -934,59 +979,106 @@ if (typeof document !== 'undefined') {
     ctx.textAlign = 'left';
     ctx.font = '700 32px system-ui, "Noto Sans TC", sans-serif';
     wrapCanvasText(ctx, activeTopic?.prompt || '', 100, 380, W - 200, 42, 2);
+    const endMaxW = Math.floor((W - 220) / 2);
     ctx.font = '600 22px system-ui, "Noto Sans TC", sans-serif';
     ctx.fillStyle = accent;
-    ctx.fillText('1: ' + (activeTopic?.low || ''), 100, 456);
+    ctx.fillText('1: ' + (activeTopic?.low || ''), 100, 456, endMaxW);
     ctx.fillStyle = amber;
     ctx.textAlign = 'right';
-    ctx.fillText('100: ' + (activeTopic?.high || ''), W - 100, 456);
+    ctx.fillText('100: ' + (activeTopic?.high || ''), W - 100, 456, endMaxW);
 
-    // Ordered cards list
+    // Ordered cards list (single column up to 10 cards, two columns for 11–20 cards to keep ≥20px readable font)
     const breakSet = new Set(evalAll.breaks.map(b => b.index));
-    const maxRows = orderCards.length;
+    const total = orderCards.length;
+    const twoCol = total > 10;
     const availH = 560;
-    const rowH = Math.min(62, Math.floor(availH / Math.max(1, maxRows)));
-    let y = 514;
-    orderCards.forEach((item, idx) => {
-      const bust = breakSet.has(idx);
-      ctx.fillStyle = bust ? '#faeaea' : card;
-      ctx.fillRect(72, y, W - 144, rowH - 6);
-      ctx.strokeStyle = bust ? danger : '#d4cec0';
-      ctx.lineWidth = bust ? 3 : 1.5;
-      ctx.strokeRect(72, y, W - 144, rowH - 6);
+    const listTop = 508;
 
-      ctx.fillStyle = soft;
-      ctx.textAlign = 'left';
-      ctx.font = `700 ${Math.min(24, rowH - 22)}px system-ui, sans-serif`;
-      ctx.fillText(String(idx + 1), 94, y + rowH * 0.62);
+    if (!twoCol) {
+      const rowH = Math.min(62, Math.max(50, Math.floor(availH / Math.max(1, total))));
+      const nameSize = Math.max(20, Math.min(24, rowH - 22));
+      const numSize = Math.max(26, Math.min(30, rowH - 18));
+      orderCards.forEach((item, idx) => {
+        const y = listTop + idx * rowH;
+        const bust = breakSet.has(idx);
+        ctx.fillStyle = bust ? '#faeaea' : card;
+        ctx.fillRect(72, y, W - 144, rowH - 6);
+        ctx.strokeStyle = bust ? danger : '#d4cec0';
+        ctx.lineWidth = bust ? 3 : 1.5;
+        ctx.strokeRect(72, y, W - 144, rowH - 6);
 
-      ctx.fillStyle = ink;
-      const pName = item.playerName + (item.slotTag ? ' · ' + item.slotTag : '');
-      ctx.fillText(pName, 146, y + rowH * 0.62);
+        ctx.fillStyle = soft;
+        ctx.textAlign = 'left';
+        ctx.font = `700 ${nameSize}px system-ui, sans-serif`;
+        ctx.fillText(String(idx + 1), 94, y + rowH * 0.62, 40);
 
-      // Bar
-      const bx = 430;
-      const bw = 270;
-      ctx.fillStyle = '#eae4d7';
-      ctx.fillRect(bx, y + rowH * 0.36, bw, 12);
-      ctx.fillStyle = bust ? danger : accent;
-      ctx.fillRect(bx, y + rowH * 0.36, Math.max(6, (item.value / 100) * bw), 12);
+        ctx.fillStyle = ink;
+        const pName = item.playerName + (item.slotTag ? ' · ' + item.slotTag : '');
+        ctx.fillText(pName, 146, y + rowH * 0.62, 268);
 
-      ctx.fillStyle = bust ? danger : accent;
-      ctx.textAlign = 'right';
-      ctx.font = `800 ${Math.min(30, rowH - 18)}px system-ui, sans-serif`;
-      ctx.fillText(String(item.value), W - 96, y + rowH * 0.66);
+        const bx = 430;
+        const bw = 270;
+        ctx.fillStyle = '#eae4d7';
+        ctx.fillRect(bx, y + rowH * 0.36, bw, 12);
+        ctx.fillStyle = bust ? danger : accent;
+        ctx.fillRect(bx, y + rowH * 0.36, Math.max(6, (item.value / 100) * bw), 12);
 
-      y += rowH;
-    });
+        ctx.fillStyle = bust ? danger : accent;
+        ctx.textAlign = 'right';
+        ctx.font = `800 ${numSize}px system-ui, sans-serif`;
+        ctx.fillText(String(item.value), W - 96, y + rowH * 0.66, 80);
+      });
+    } else {
+      const rowsPerCol = Math.ceil(total / 2);
+      const colGap = 16;
+      const colW = Math.floor((W - 144 - colGap) / 2);
+      const rowH = Math.min(56, Math.max(48, Math.floor(availH / rowsPerCol)));
+      const nameSize = 20;
+      const numSize = 24;
+      orderCards.forEach((item, idx) => {
+        const col = idx < rowsPerCol ? 0 : 1;
+        const row = col === 0 ? idx : idx - rowsPerCol;
+        const x = 72 + col * (colW + colGap);
+        const y = listTop + row * rowH;
+        const bust = breakSet.has(idx);
+
+        ctx.fillStyle = bust ? '#faeaea' : card;
+        ctx.fillRect(x, y, colW, rowH - 6);
+        ctx.strokeStyle = bust ? danger : '#d4cec0';
+        ctx.lineWidth = bust ? 3 : 1.5;
+        ctx.strokeRect(x, y, colW, rowH - 6);
+
+        ctx.fillStyle = soft;
+        ctx.textAlign = 'left';
+        ctx.font = '700 18px system-ui, sans-serif';
+        ctx.fillText(String(idx + 1), x + 12, y + rowH * 0.62, 28);
+
+        ctx.fillStyle = ink;
+        ctx.font = `700 ${nameSize}px system-ui, "Noto Sans TC", sans-serif`;
+        const pName = item.playerName + (item.slotTag ? ' · ' + item.slotTag : '');
+        ctx.fillText(pName, x + 46, y + rowH * 0.62, 162);
+
+        const bx = x + 216;
+        const bw = 82;
+        ctx.fillStyle = '#eae4d7';
+        ctx.fillRect(bx, y + rowH * 0.38, bw, 10);
+        ctx.fillStyle = bust ? danger : accent;
+        ctx.fillRect(bx, y + rowH * 0.38, Math.max(5, (item.value / 100) * bw), 10);
+
+        ctx.fillStyle = bust ? danger : accent;
+        ctx.textAlign = 'right';
+        ctx.font = `800 ${numSize}px system-ui, sans-serif`;
+        ctx.fillText(String(item.value), x + colW - 14, y + rowH * 0.65, 52);
+      });
+    }
 
     // Footer
     ctx.fillStyle = soft;
     ctx.textAlign = 'center';
     ctx.font = '600 21px system-ui, "Noto Sans TC", sans-serif';
-    ctx.fillText(t.posterSub, W / 2, H - 96);
+    ctx.fillText(t.posterSub, W / 2, H - 96, W - 144);
     ctx.font = '500 20px system-ui, sans-serif';
-    ctx.fillText('peterkuo.github.io/secret-scale/', W / 2, H - 64);
+    ctx.fillText('peterkuo.github.io/secret-scale/', W / 2, H - 64, W - 144);
   }
 
   // ---------- Full translation refresh ----------
@@ -1104,8 +1196,14 @@ if (typeof document !== 'undefined') {
     renderSetup();
   });
 
+  el('btnToggleNames').addEventListener('click', () => {
+    namesExpanded = !namesExpanded;
+    playTick();
+    el('btnToggleNames').setAttribute('aria-expanded', String(namesExpanded));
+    el('playerNamesGrid').hidden = !namesExpanded;
+  });
+
   el('btnStartDeal').addEventListener('click', startNewRound);
-  el('btnShareSetup').addEventListener('click', shareApp);
   el('btnHelpShare').addEventListener('click', shareApp);
 
   bindHoldToPeek('btnHoldPeek', 'peekCover', 'peekSecret', () => {
@@ -1166,10 +1264,17 @@ if (typeof document !== 'undefined') {
   el('btnGoReveal').addEventListener('click', () => {
     selectedSwapCardId = null;
     revealedCount = 0;
-    bustedSoFar = false;
     playTick();
     renderReveal();
     showScreen('reveal');
+  });
+
+  el('btnBackToOrder').addEventListener('click', () => {
+    if (revealedCount > 0) return;
+    playTick();
+    renderDiscussTopic();
+    renderOrderList();
+    showScreen('discuss');
   });
 
   el('btnRevealNext').addEventListener('click', revealNextCard);
@@ -1184,9 +1289,8 @@ if (typeof document !== 'undefined') {
     drawResultPoster();
     el('posterDialog').showModal();
   });
-  el('btnDownloadPoster').addEventListener('click', () => {
-    drawResultPoster();
-    const canvas = el('posterCanvas');
+
+  function downloadPosterFallback(canvas) {
     const url = canvas.toDataURL('image/png');
     const a = document.createElement('a');
     a.download = `secret-scale-${RELEASE}.png`;
@@ -1195,6 +1299,27 @@ if (typeof document !== 'undefined') {
     a.click();
     a.remove();
     showToast(ui().posterDownloaded);
+  }
+
+  el('btnDownloadPoster').addEventListener('click', async () => {
+    drawResultPoster();
+    const canvas = el('posterCanvas');
+    if (navigator.share && navigator.canShare && typeof canvas.toBlob === 'function') {
+      try {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (blob) {
+          const file = new File([blob], `secret-scale-${RELEASE}.png`, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: ui().appName, text: buildSummaryText() });
+            showToast(ui().posterSharedToast);
+            return;
+          }
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    downloadPosterFallback(canvas);
   });
   el('btnCopySummary').addEventListener('click', () => copyText(buildSummaryText()));
 
@@ -1215,6 +1340,11 @@ if (typeof document !== 'undefined') {
   });
 
   el('btnClearCustom').addEventListener('click', () => {
+    if (!customRaw.trim() && !el('customInput').value.trim()) {
+      showToast(ui().customEmptyToast);
+      return;
+    }
+    if (!window.confirm(ui().confirmClearCustom)) return;
     customRaw = '';
     el('customInput').value = '';
     saveCustom();

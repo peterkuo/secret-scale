@@ -80,11 +80,12 @@ test('dealUniqueNumbers handles standard and double-card modes without duplicate
   assert.throws(() => dealUniqueNumbers(101));
 });
 
-test('evaluateRevealSequence detects break points and perfect ascending runs', () => {
+test('evaluateRevealSequence detects break points, opening streak, and true maxStreak', () => {
   const perfect = evaluateRevealSequence([8, 25, 42, 69, 97]);
   assert.equal(perfect.perfect, true);
   assert.equal(perfect.breakCount, 0);
   assert.equal(perfect.openingStreak, 5);
+  assert.equal(perfect.maxStreak, 5);
 
   const busted = evaluateRevealSequence([10, 65, 40, 55, 30, 90]);
   assert.equal(busted.perfect, false);
@@ -94,6 +95,24 @@ test('evaluateRevealSequence detects break points and perfect ascending runs', (
     { index: 4, prev: 55, curr: 30, diff: 25 }
   ]);
   assert.equal(busted.openingStreak, 2);
+  assert.equal(busted.maxStreak, 2);
+
+  // Mid-run recovery streak longer than opening streak
+  const lateRecovery = evaluateRevealSequence([50, 20, 35, 48, 62, 77, 91]);
+  assert.equal(lateRecovery.perfect, false);
+  assert.equal(lateRecovery.breakCount, 1);
+  assert.equal(lateRecovery.openingStreak, 1);
+  assert.equal(lateRecovery.maxStreak, 6);
+});
+
+test('R098 top-layer toast and compact setup CTA structure', () => {
+  const html = read('index.html');
+  assert.match(html, /id="toast"[^>]*popover="manual"/);
+  assert.match(html, /id="btnToggleNames"[^>]*aria-expanded="false"/);
+  assert.match(html, /id="playerNamesGrid"[^>]*hidden/);
+  assert.match(html, /id="btnBackToOrder"/);
+  assert.doesNotMatch(html, /id="btnShareSetup"/);
+  assert.doesNotMatch(html, /class="ruler-graphic"/);
 });
 
 test('parseCustomTopics parses pipe, tab, and prompt-only lines', () => {

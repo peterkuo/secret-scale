@@ -162,69 +162,22 @@ button, select, input, textarea, #offline {
 
 .screen.active { display: flex; }
 
-/* ==================== HERO & RULER ==================== */
+/* ==================== HERO ==================== */
 .hero {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 4px 0 2px;
-}
-
-.hero-kicker {
-  align-self: flex-start;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  color: var(--accent);
-  background: var(--accent-tint);
-  padding: 3px 10px;
-  border-radius: 999px;
+  gap: 2px;
+  padding: 0;
 }
 
 .hero-title {
   margin: 0;
-  font-size: clamp(1.3rem, 4.4vw, 1.75rem);
+  font-size: clamp(1.15rem, 4vw, 1.5rem);
   line-height: 1.25;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
-}
-
-.ruler-graphic {
-  margin-top: 4px;
-  padding: 8px 12px 6px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-}
-
-.ruler-ticks {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  height: 16px;
-  border-bottom: 1.5px solid var(--ink);
-}
-
-.ruler-ticks span {
-  width: 1.5px;
-  height: 7px;
-  background: var(--line-strong);
-}
-
-.ruler-ticks span.major {
-  width: 2px;
-  height: 14px;
-  background: var(--ink);
-}
-
-.ruler-labels {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 4px;
-  font-size: 0.76rem;
-  font-weight: 600;
   color: var(--ink-soft);
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 /* ==================== PANELS ==================== */
@@ -351,6 +304,29 @@ button, select, input, textarea, #offline {
 }
 
 /* ==================== PLAYER NAME CHIPS ==================== */
+.names-toggle-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-align: start;
+}
+
+.names-toggle-btn:active { background: var(--surface-2); }
+.names-chevron { flex-shrink: 0; transition: transform 160ms ease; }
+.names-toggle-btn[aria-expanded="true"] .names-chevron { transform: rotate(180deg); }
+
 .player-names-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
@@ -408,9 +384,9 @@ button, select, input, textarea, #offline {
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 4px;
-  min-height: 60px;
-  padding: 10px 12px;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 10px;
   border: 1.5px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--bg);
@@ -676,6 +652,34 @@ button, select, input, textarea, #offline {
   font-weight: 600;
   color: var(--accent);
   min-height: 1.4em;
+}
+
+/* ==================== STICKY TOPIC BAR ==================== */
+.sticky-topic-bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  box-shadow: 0 4px 14px rgba(29, 34, 32, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sticky-topic-prompt {
+  font-size: 0.92rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.sticky-topic-ends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.76rem;
 }
 
 /* ==================== TOPIC CARD ==================== */
@@ -1285,15 +1289,19 @@ dialog p { margin: 4px 0; font-size: 0.9rem; }
 .dialog-footer a, summary { color: var(--accent); }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
 
+.dialog-danger-zone {
+  padding-top: 10px;
+}
+
 /* ==================== TOAST ==================== */
 .toast {
   position: fixed;
-  inset-inline: 0;
-  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  inset: auto 0 max(16px, env(safe-area-inset-bottom, 0px)) 0;
   margin: 0 auto;
   width: fit-content;
   max-width: min(92vw, 24rem);
   padding: 10px 16px;
+  border: 0;
   border-radius: 999px;
   background: var(--ink);
   color: #fffdf8;
@@ -1307,9 +1315,14 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
   z-index: 20;
 }
 
-.toast.show {
+.toast.show,
+.toast:popover-open {
   opacity: 1;
   transform: translateY(0);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .drag-grip { display: none; }
 }
 
 /* ==================== RESPONSIVE ==================== */
