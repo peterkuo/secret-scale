@@ -1154,9 +1154,38 @@ if (typeof document !== 'undefined') {
     if (soundEnabled) playTick();
   });
 
-  el('btnRestartTop').addEventListener('click', () => {
+  let confirmResolve = null;
+  function askConfirm(message) {
+    const dlg = el('confirmDialog');
+    if (!dlg || typeof dlg.showModal !== 'function') return Promise.resolve(false);
+    if (confirmResolve) {
+      const prev = confirmResolve;
+      confirmResolve = null;
+      prev(false);
+    }
+    el('confirmMessage').textContent = String(message || '');
+    return new Promise(resolve => {
+      confirmResolve = resolve;
+      dlg.onclose = () => {
+        const done = confirmResolve;
+        confirmResolve = null;
+        if (done) done(dlg.returnValue === 'ok');
+      };
+      dlg.returnValue = 'cancel';
+      dlg.showModal();
+      el('btnConfirmCancel')?.focus();
+    });
+  }
+  el('btnConfirmCancel').addEventListener('click', () => el('confirmDialog').close('cancel'));
+  el('btnConfirmOk').addEventListener('click', () => el('confirmDialog').close('ok'));
+  el('btnCloseConfirm').addEventListener('click', () => el('confirmDialog').close('cancel'));
+  el('confirmDialog').addEventListener('click', ev => {
+    if (ev.target === el('confirmDialog')) el('confirmDialog').close('cancel');
+  });
+
+  el('btnRestartTop').addEventListener('click', async () => {
     hideAllSecretsNow();
-    if (phase !== 'setup' && !window.confirm(ui().confirmRestart)) return;
+    if (phase !== 'setup' && !(await askConfirm(ui().confirmRestart))) return;
     showScreen('setup');
     renderSetup();
   });
@@ -1231,9 +1260,9 @@ if (typeof document !== 'undefined') {
     }
   });
 
-  el('btnDealReset').addEventListener('click', () => {
+  el('btnDealReset').addEventListener('click', async () => {
     hideAllSecretsNow();
-    if (window.confirm(ui().confirmRestart)) {
+    if (await askConfirm(ui().confirmRestart)) {
       showScreen('setup');
       renderSetup();
     }
@@ -1339,12 +1368,12 @@ if (typeof document !== 'undefined') {
     showToast(formatText(ui().customSavedToast, { n: parsed.length }));
   });
 
-  el('btnClearCustom').addEventListener('click', () => {
+  el('btnClearCustom').addEventListener('click', async () => {
     if (!customRaw.trim() && !el('customInput').value.trim()) {
       showToast(ui().customEmptyToast);
       return;
     }
-    if (!window.confirm(ui().confirmClearCustom)) return;
+    if (!(await askConfirm(ui().confirmClearCustom))) return;
     customRaw = '';
     el('customInput').value = '';
     saveCustom();
@@ -1357,8 +1386,8 @@ if (typeof document !== 'undefined') {
     showToast(ui().customClearedToast);
   });
 
-  el('btnResetAll').addEventListener('click', () => {
-    if (!window.confirm(ui().confirmResetAll)) return;
+  el('btnResetAll').addEventListener('click', async () => {
+    if (!(await askConfirm(ui().confirmResetAll))) return;
     config = { playerCount: 4, cardsPerPlayer: 1, packId: 'mix', customNames: defaultNames() };
     customRaw = '';
     el('customInput').value = '';

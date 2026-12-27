@@ -1373,7 +1373,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
     <header class="topbar">
       <div class="brand">
         <strong id="appTitle">Secret Scale</strong>
-        <span class="version-line" dir="ltr"><small id="version">v002</small><span> · Beta</span><span> by TaiOne</span></span>
+        <span class="version-line" dir="ltr"><small id="version">v003</small><span> · Beta</span><span> by TaiOne</span></span>
       </div>
       <div class="topbar-actions">
         <button id="btnRestartTop" class="icon-btn" type="button" aria-label="Back to setup" hidden>
@@ -1719,9 +1719,21 @@ SOFTWARE.</pre></details>
     </div>
   </dialog>
 
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="confirmTitle" data-ui="confirmTitle">Please confirm</h2>
+      <button id="btnCloseConfirm" class="icon-btn" value="cancel" aria-label="Close">×</button>
+    </form>
+    <p id="confirmMessage" class="dialog-note"></p>
+    <div class="dialog-inline-actions">
+      <button id="btnConfirmCancel" class="btn btn-secondary" type="button" data-ui="confirmCancel">Cancel</button>
+      <button id="btnConfirmOk" class="btn btn-primary" type="button" data-ui="confirmOk">Confirm</button>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -2640,6 +2652,9 @@ const UI_TEXT = {
     confirmRestart: '確定要中止這回合並返回設定嗎？',
     confirmClearCustom: '確定要清空全部自訂題目嗎？',
     confirmResetAll: '確定要清除自訂名單並恢復預設設定嗎？',
+    confirmTitle: '請確認',
+    confirmOk: '確定',
+    confirmCancel: '取消',
     shareTextApp: '來玩「秘密刻度 Secret Scale」！一機傳玩防偷看、90 題吹牛排座位派對遊戲（100% 離線）：',
     copiedToast: '已複製到剪貼簿',
     copyFailedToast: '無法自動複製，請手動選取',
@@ -2745,6 +2760,9 @@ const UI_TEXT = {
     confirmRestart: 'Stop this round and return to setup?',
     confirmClearCustom: 'Clear all custom prompts?',
     confirmResetAll: 'Clear custom names and reset defaults?',
+    confirmTitle: 'Please confirm',
+    confirmOk: 'Confirm',
+    confirmCancel: 'Cancel',
     shareTextApp: 'Play Secret Scale — offline 1–100 cooperative bluff-and-order party game (90 prompts, one phone):',
     copiedToast: 'Copied to clipboard',
     copyFailedToast: 'Copy unavailable — please select manually',
@@ -3964,9 +3982,38 @@ if (typeof document !== 'undefined') {
     if (soundEnabled) playTick();
   });
 
-  el('btnRestartTop').addEventListener('click', () => {
+  let confirmResolve = null;
+  function askConfirm(message) {
+    const dlg = el('confirmDialog');
+    if (!dlg || typeof dlg.showModal !== 'function') return Promise.resolve(false);
+    if (confirmResolve) {
+      const prev = confirmResolve;
+      confirmResolve = null;
+      prev(false);
+    }
+    el('confirmMessage').textContent = String(message || '');
+    return new Promise(resolve => {
+      confirmResolve = resolve;
+      dlg.onclose = () => {
+        const done = confirmResolve;
+        confirmResolve = null;
+        if (done) done(dlg.returnValue === 'ok');
+      };
+      dlg.returnValue = 'cancel';
+      dlg.showModal();
+      el('btnConfirmCancel')?.focus();
+    });
+  }
+  el('btnConfirmCancel').addEventListener('click', () => el('confirmDialog').close('cancel'));
+  el('btnConfirmOk').addEventListener('click', () => el('confirmDialog').close('ok'));
+  el('btnCloseConfirm').addEventListener('click', () => el('confirmDialog').close('cancel'));
+  el('confirmDialog').addEventListener('click', ev => {
+    if (ev.target === el('confirmDialog')) el('confirmDialog').close('cancel');
+  });
+
+  el('btnRestartTop').addEventListener('click', async () => {
     hideAllSecretsNow();
-    if (phase !== 'setup' && !window.confirm(ui().confirmRestart)) return;
+    if (phase !== 'setup' && !(await askConfirm(ui().confirmRestart))) return;
     showScreen('setup');
     renderSetup();
   });
@@ -4041,9 +4088,9 @@ if (typeof document !== 'undefined') {
     }
   });
 
-  el('btnDealReset').addEventListener('click', () => {
+  el('btnDealReset').addEventListener('click', async () => {
     hideAllSecretsNow();
-    if (window.confirm(ui().confirmRestart)) {
+    if (await askConfirm(ui().confirmRestart)) {
       showScreen('setup');
       renderSetup();
     }
@@ -4149,12 +4196,12 @@ if (typeof document !== 'undefined') {
     showToast(formatText(ui().customSavedToast, { n: parsed.length }));
   });
 
-  el('btnClearCustom').addEventListener('click', () => {
+  el('btnClearCustom').addEventListener('click', async () => {
     if (!customRaw.trim() && !el('customInput').value.trim()) {
       showToast(ui().customEmptyToast);
       return;
     }
-    if (!window.confirm(ui().confirmClearCustom)) return;
+    if (!(await askConfirm(ui().confirmClearCustom))) return;
     customRaw = '';
     el('customInput').value = '';
     saveCustom();
@@ -4167,8 +4214,8 @@ if (typeof document !== 'undefined') {
     showToast(ui().customClearedToast);
   });
 
-  el('btnResetAll').addEventListener('click', () => {
-    if (!window.confirm(ui().confirmResetAll)) return;
+  el('btnResetAll').addEventListener('click', async () => {
+    if (!(await askConfirm(ui().confirmResetAll))) return;
     config = { playerCount: 4, cardsPerPlayer: 1, packId: 'mix', customNames: defaultNames() };
     customRaw = '';
     el('customInput').value = '';

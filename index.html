@@ -35,7 +35,7 @@
     <header class="topbar">
       <div class="brand">
         <strong id="appTitle">Secret Scale</strong>
-        <span class="version-line" dir="ltr"><small id="version">v002</small><span> · Beta</span><span> by TaiOne</span></span>
+        <span class="version-line" dir="ltr"><small id="version">v003</small><span> · Beta</span><span> by TaiOne</span></span>
       </div>
       <div class="topbar-actions">
         <button id="btnRestartTop" class="icon-btn" type="button" aria-label="Back to setup" hidden>
@@ -378,6 +378,18 @@
     <div class="dialog-inline-actions">
       <button id="btnDownloadPoster" class="btn btn-primary" type="button" data-ui="posterDownload">Download PNG Card</button>
       <button id="btnCopySummary" class="btn btn-secondary" type="button" data-ui="posterCopy">Copy Summary Text</button>
+    </div>
+  </dialog>
+
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="confirmTitle" data-ui="confirmTitle">Please confirm</h2>
+      <button id="btnCloseConfirm" class="icon-btn" value="cancel" aria-label="Close">×</button>
+    </form>
+    <p id="confirmMessage" class="dialog-note"></p>
+    <div class="dialog-inline-actions">
+      <button id="btnConfirmCancel" class="btn btn-secondary" type="button" data-ui="confirmCancel">Cancel</button>
+      <button id="btnConfirmOk" class="btn btn-primary" type="button" data-ui="confirmOk">Confirm</button>
     </div>
   </dialog>
 

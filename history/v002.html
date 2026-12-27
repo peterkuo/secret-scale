@@ -1,0 +1,4208 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#1f5b4c">
+  <meta name="apple-mobile-web-app-title" content="Secret Scale">
+  <meta name="application-name" content="Secret Scale">
+  <meta name="description" content="Secret Scale — offline 1–100 cooperative bluff-and-order party game for one phone. 90 curated prompts, hold to peek, release to hide, sequential reveal with WebAudio tones, and shareable result card.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Secret Scale">
+  <meta property="og:description" content="Pass one phone around, hold to peek your secret 1–100 number, describe clues without saying numbers, and line everyone up in ascending order. 100% offline, zero ads.">
+  <title>Secret Scale</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f3efe6;
+  --surface: #fffdf8;
+  --surface-2: #eae4d7;
+  --ink: #1d2220;
+  --ink-soft: #535b57;
+  --accent: #1f5b4c;
+  --accent-deep: #154237;
+  --accent-tint: #e3eee9;
+  --amber: #a85e12;
+  --amber-bright: #d4892f;
+  --amber-tint: #f8eedf;
+  --danger: #b42d2d;
+  --danger-tint: #faeaea;
+  --line: #d4cec0;
+  --line-strong: #bdb5a4;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --tap-min: 44px;
+  --shadow: 0 2px 10px rgba(29, 34, 32, 0.06);
+  --top-gap: 14px;
+  font: 100%/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  color-scheme: light;
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(14px, 2.2svh, 28px); }
+}
+
+@media (max-height: 520px) {
+  :root { --top-gap: 10px; }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right, 0px))
+           max(20px, env(safe-area-inset-bottom, 0px))
+           max(14px, env(safe-area-inset-left, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+[hidden] { display: none !important; }
+
+.app-shell {
+  width: min(100%, 46rem);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ==================== TOP BAR ==================== */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.brand {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand strong {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.version-line {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.version-line small { font-size: inherit; font-weight: 600; }
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+button, select, input, textarea, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+.icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  flex-shrink: 0;
+}
+
+.icon-btn:active { background: var(--surface-2); }
+.help-btn { font-weight: 700; font-size: 1.05rem; }
+
+#language {
+  min-height: 44px;
+  min-width: 94px;
+  max-width: 140px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ==================== SCREENS ==================== */
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.screen {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.screen.active { display: flex; }
+
+/* ==================== HERO ==================== */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+}
+
+.hero-title {
+  margin: 0;
+  font-size: clamp(1.15rem, 4vw, 1.5rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+/* ==================== PANELS ==================== */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.panel-meta {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.panel-sub {
+  margin: 2px 0 0;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+/* ==================== SETUP CONTROLS ==================== */
+.setup-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 12px;
+}
+
+.control-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.control-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+}
+
+.step-btn {
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.step-btn:active { background: var(--line); }
+.step-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.step-val {
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+}
+
+.seg-btn {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.25;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  touch-action: manipulation;
+  overflow-wrap: anywhere;
+}
+
+.seg-btn.active {
+  background: var(--accent);
+  color: #fffdf8;
+}
+
+/* ==================== PLAYER NAME CHIPS ==================== */
+.names-toggle-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-align: start;
+}
+
+.names-toggle-btn:active { background: var(--surface-2); }
+.names-chevron { flex-shrink: 0; transition: transform 160ms ease; }
+.names-toggle-btn[aria-expanded="true"] .names-chevron { transform: rotate(180deg); }
+
+.player-names-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+.player-name-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  min-height: 44px;
+}
+
+.player-index {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.player-name-input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+  padding: 8px 0;
+}
+
+.player-name-input:focus {
+  outline: none;
+}
+
+.player-name-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(31, 91, 76, 0.2);
+}
+
+/* ==================== PACK GRID ==================== */
+.pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 8px;
+}
+
+.pack-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  overflow-wrap: anywhere;
+}
+
+.pack-btn strong {
+  font-size: 0.92rem;
+  line-height: 1.25;
+}
+
+.pack-btn span {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.pack-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.pack-btn.active strong { color: var(--accent-deep); }
+.pack-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.custom-tip {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+/* ==================== BUTTONS ==================== */
+.action-bar {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.btn {
+  min-height: 46px;
+  min-width: 44px;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid transparent;
+  font-weight: 700;
+  font-size: 0.96rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.btn-lg { min-height: 54px; font-size: 1.03rem; flex: 1; }
+.btn-primary { background: var(--accent); color: #fffdf8; }
+.btn-primary:active { background: var(--accent-deep); }
+.btn-primary:disabled { background: var(--line-strong); color: #f6f3ec; cursor: not-allowed; }
+.btn-secondary { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+.btn-secondary:active { background: var(--surface-2); }
+.btn-amber { background: var(--amber); color: #fffdf8; }
+.btn-amber:active { filter: brightness(0.92); }
+.btn-ghost { background: transparent; border-color: var(--line); color: var(--ink-soft); }
+.btn-ghost:active { background: var(--surface-2); }
+.danger-text { color: var(--danger); border-color: #dfbbbb; }
+.full-w { width: 100%; }
+
+.mini-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mini-btn:active { background: var(--surface-2); }
+
+/* ==================== DEAL / PEEK VAULT ==================== */
+.deal-head {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-pill {
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 180ms ease;
+}
+
+.deal-title {
+  margin: 4px 0 0;
+  font-size: clamp(1.5rem, 6vw, 2.1rem);
+  overflow-wrap: anywhere;
+}
+
+.deal-sub {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.94rem;
+  max-width: 30rem;
+}
+
+.peek-vault {
+  width: 100%;
+  min-height: clamp(240px, 38vh, 330px);
+  padding: 20px;
+  border: 2px solid var(--accent-deep);
+  border-radius: 20px;
+  background: var(--accent);
+  color: #f3efe6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  box-shadow: 0 8px 22px rgba(21, 66, 55, 0.22);
+}
+
+.peek-vault.compact {
+  min-height: 200px;
+  margin-block: 10px;
+}
+
+.peek-vault.peeking {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--amber);
+  box-shadow: 0 4px 18px rgba(168, 94, 18, 0.16);
+}
+
+.peek-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.vault-icon { opacity: 0.9; }
+
+.peek-prompt {
+  font-size: clamp(1.2rem, 4.5vw, 1.45rem);
+  line-height: 1.3;
+  text-align: center;
+}
+
+.peek-sub {
+  font-size: 0.86rem;
+  opacity: 0.85;
+  text-align: center;
+}
+
+.peek-numbers-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.secret-tile {
+  flex: 1 1 150px;
+  max-width: 240px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.secret-tile-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.secret-tile-num {
+  font-size: clamp(3.4rem, 15vw, 5.2rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-deep);
+}
+
+.mini-gauge {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.mini-gauge-bar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: linear-gradient(90deg, var(--accent), var(--amber-bright));
+}
+
+.mini-gauge-ends {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.peek-lock-note {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.peek-status {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent);
+  min-height: 1.4em;
+}
+
+/* ==================== STICKY TOPIC BAR ==================== */
+.sticky-topic-bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  box-shadow: 0 4px 14px rgba(29, 34, 32, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sticky-topic-prompt {
+  font-size: 0.92rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.sticky-topic-ends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.76rem;
+}
+
+/* ==================== TOPIC CARD ==================== */
+.topic-card {
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.topic-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.topic-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--accent-deep);
+  background: var(--accent-tint);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.topic-prompt {
+  margin: 0;
+  font-size: clamp(1.35rem, 5vw, 1.9rem);
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.spectrum-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(32px, 0.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.spectrum-end {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.spectrum-end.high { text-align: end; }
+
+.spectrum-num {
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.spectrum-end.high .spectrum-num { color: var(--amber); }
+
+.spectrum-label {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.spectrum-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.spectrum-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.spectrum-dot.amber { background: var(--amber); }
+
+.spectrum-dash {
+  flex: 1;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--line-strong) 0 4px, transparent 4px 8px);
+}
+
+.rule-strip {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--amber);
+  background: var(--amber-tint);
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+/* ==================== ORDER LIST ==================== */
+.axis-tag {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.axis-tag.high { color: var(--amber); }
+
+.order-list, .reveal-list, .ideal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.order-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  min-height: 56px;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.order-item.selected {
+  border-color: var(--amber);
+  background: var(--amber-tint);
+}
+
+.order-item.dragging {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.order-item.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.order-select-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  padding: 4px 2px;
+  text-align: start;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.drag-grip {
+  color: var(--ink-soft);
+  flex-shrink: 0;
+  cursor: grab;
+  display: inline-flex;
+  align-items: center;
+}
+
+.slot-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.order-name {
+  font-weight: 700;
+  font-size: 0.98rem;
+  overflow-wrap: anywhere;
+}
+
+.order-tag {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  flex-shrink: 0;
+}
+
+.order-move-btns {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.move-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.move-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.move-btn:active:not(:disabled) { background: var(--surface-2); }
+
+/* ==================== REVEAL & RESULT ==================== */
+.reveal-topic-strip {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reveal-topic-title {
+  font-size: 1.05rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.reveal-ends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.end-chip {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.end-chip.low { background: var(--accent-tint); color: var(--accent-deep); }
+.end-chip.high { background: var(--amber-tint); color: var(--amber); }
+
+.reveal-meta-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reveal-meta-bar .step-pill { flex-shrink: 0; }
+
+.result-banner {
+  border-radius: var(--radius);
+  padding: 16px;
+  border: 2px solid var(--accent);
+  background: var(--accent-tint);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.result-banner.bust {
+  border-color: var(--danger);
+  background: var(--danger-tint);
+}
+
+.result-banner strong {
+  font-size: 1.25rem;
+  color: var(--accent-deep);
+}
+
+.result-banner.bust strong { color: var(--danger); }
+
+.result-banner p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.stat-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 8px 6px;
+  text-align: center;
+}
+
+.stat-label {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+}
+
+.stat-val {
+  display: block;
+  margin-top: 2px;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-val.stat-text {
+  font-size: 0.85rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.reveal-card-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  min-height: 68px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.reveal-card-btn.locked {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.reveal-card-btn.next-up {
+  background: var(--accent);
+  border-color: var(--accent-deep);
+  color: #fffdf8;
+  box-shadow: 0 4px 12px rgba(21, 66, 55, 0.22);
+}
+
+.reveal-card-btn.next-up .slot-num {
+  background: #fffdf8;
+  color: var(--accent-deep);
+}
+
+.reveal-card-btn.revealed {
+  cursor: default;
+  border-color: var(--accent);
+}
+
+.reveal-card-btn.revealed.is-bust {
+  border-color: var(--danger);
+  background: var(--danger-tint);
+}
+
+.reveal-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.reveal-player-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.reveal-player-name {
+  font-weight: 700;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.reveal-hint {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.reveal-num {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-deep);
+  flex-shrink: 0;
+}
+
+.reveal-card-btn.is-bust .reveal-num { color: var(--danger); }
+
+.bust-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--danger);
+  color: #fffdf8;
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bust-divider::before, .bust-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 253, 248, 0.55);
+}
+
+.ideal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.ideal-num {
+  width: 44px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-deep);
+  text-align: end;
+  flex-shrink: 0;
+}
+
+.ideal-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ==================== DIALOGS ==================== */
+dialog {
+  color: var(--ink);
+  width: min(94vw, 31rem);
+  max-height: 88dvh;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 18px;
+  box-shadow: 0 18px 42px rgba(29, 34, 32, 0.24);
+}
+
+dialog::backdrop { background: rgba(29, 34, 32, 0.45); }
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.dialog-head h2 { margin: 0; font-size: 1.2rem; }
+.dialog-section {
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dialog-section h3 { margin: 0; font-size: 0.98rem; }
+.dialog-note { margin: 0; font-size: 0.86rem; color: var(--ink-soft); }
+.rules-list { margin: 0; padding-inline-start: 1.2rem; display: flex; flex-direction: column; gap: 6px; font-size: 0.92rem; }
+.dialog-inline-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dialog-inline-actions .btn { flex: 1 1 140px; }
+
+textarea {
+  width: 100%;
+  min-height: 112px;
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  resize: vertical;
+  font-size: 0.92rem;
+}
+
+.repeek-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 8px;
+}
+
+.repeek-chip {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.repeek-chip.active {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+}
+
+.poster-canvas {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  margin-bottom: 10px;
+}
+
+/* ==================== TEMPLATE HELP / UPDATE / HISTORY ==================== */
+#update[hidden] { display: none; }
+#update {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-2);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.92rem; }
+#offline {
+  display: block;
+  margin-top: 1rem;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+dialog h3 { margin: 12px 0 4px; font-size: 0.96rem; }
+dialog p { margin: 4px 0; font-size: 0.9rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center; font: inherit; color: inherit;
+  background: var(--surface-2); text-decoration: none; padding: 8px 12px; border-radius: 10px;
+  min-width: 48px; min-height: 44px; text-align: center; border: 0; cursor: pointer;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; }
+#versions [hidden] { display: none; }
+
+.dialog-footer {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 6px;
+}
+.dialog-footer a, summary { color: var(--accent); }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
+
+.dialog-danger-zone {
+  padding-top: 10px;
+}
+
+/* ==================== TOAST ==================== */
+.toast {
+  position: fixed;
+  inset: auto 0 max(16px, env(safe-area-inset-bottom, 0px)) 0;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: min(92vw, 24rem);
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fffdf8;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 180ms ease, transform 180ms ease;
+  z-index: 20;
+}
+
+.toast.show,
+.toast:popover-open {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .drag-grip { display: none; }
+}
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 600px) {
+  .setup-controls { grid-template-columns: 1fr; }
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stack-mobile { flex-direction: column; }
+  .action-bar .btn { width: 100%; }
+  .spectrum-bar { grid-template-columns: 1fr; gap: 6px; }
+  .spectrum-end.high { text-align: start; }
+  .spectrum-line { display: none; }
+}
+
+@media (max-width: 420px) {
+  .topbar-actions { width: 100%; justify-content: flex-end; }
+  #language { flex: 1; max-width: none; }
+  .pack-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appTitle">Secret Scale</strong>
+        <span class="version-line" dir="ltr"><small id="version">v002</small><span> · Beta</span><span> by TaiOne</span></span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnRestartTop" class="icon-btn" type="button" aria-label="Back to setup" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+        <button id="btnSound" class="icon-btn" type="button" aria-label="Sound on" aria-pressed="true">
+          <svg id="iconSoundOn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H2v6h4l5 4V5Z"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            <path d="M19 5a10 10 0 0 1 0 14"/>
+          </svg>
+          <svg id="iconSoundOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M11 5 6 9H2v6h4l5 4V5Z"/>
+            <path d="m22 9-6 6"/>
+            <path d="m16 9 6 6"/>
+          </svg>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" class="icon-btn help-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main id="stage" class="stage">
+      <!-- ==================== SCREEN 1: SETUP ==================== -->
+      <section id="screen-setup" class="screen active" aria-labelledby="setupHeading">
+        <div class="hero">
+          <h1 class="hero-title" id="setupHeading" data-ui="subtitle">Describe the vibe, never say your number</h1>
+        </div>
+
+        <section class="panel" aria-labelledby="cfgHeading">
+          <div class="panel-head">
+            <h2 id="cfgHeading" data-ui="cfgTitle">Players &amp; Difficulty</h2>
+            <span class="panel-meta" id="playersHint">4 players · 4 unique numbers</span>
+          </div>
+
+          <div class="setup-controls">
+            <div class="control-block">
+              <span class="control-label" data-ui="cfgPlayers">Players (3–10)</span>
+              <div class="stepper" dir="ltr">
+                <button id="btnPlayersMinus" class="step-btn" type="button" aria-label="Decrease players">−</button>
+                <output id="valPlayers" class="step-val">4</output>
+                <button id="btnPlayersPlus" class="step-btn" type="button" aria-label="Increase players">+</button>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <span class="control-label" data-ui="cfgDifficulty">Difficulty</span>
+              <div class="segmented" role="radiogroup" aria-label="Difficulty">
+                <button id="btnDiffStandard" class="seg-btn active" type="button" role="radio" aria-checked="true" data-ui="diffStandard">Standard (1 card each)</button>
+                <button id="btnDiffDouble" class="seg-btn" type="button" role="radio" aria-checked="false" data-ui="diffDouble">Double Card (2 cards each)</button>
+              </div>
+            </div>
+          </div>
+
+          <button id="btnToggleNames" class="names-toggle-btn" type="button" aria-expanded="false" aria-controls="playerNamesGrid">
+            <span id="namesToggleLabel">Custom nicknames (default P1–P4)</span>
+            <svg class="names-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </button>
+          <div id="playerNamesGrid" class="player-names-grid" hidden></div>
+        </section>
+
+        <section class="panel" aria-labelledby="packHeading">
+          <div class="panel-head">
+            <h2 id="packHeading" data-ui="packTitle">Prompt Pack</h2>
+            <span class="panel-meta" id="packHint">90 prompts</span>
+          </div>
+          <div id="packGrid" class="pack-grid" role="radiogroup" aria-labelledby="packHeading"></div>
+          <p class="custom-tip" id="customTip" data-ui="customEmptyHint">Paste custom prompts inside “?”</p>
+        </section>
+
+        <div class="action-bar">
+          <button id="btnStartDeal" class="btn btn-primary btn-lg" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="3" width="16" height="18" rx="2.5"/>
+              <path d="M8 9h8M8 13h5M8 17h3"/>
+            </svg>
+            <span data-ui="startBtn">Deal Numbers</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 2: DEAL (HOLD TO PEEK) ==================== -->
+      <section id="screen-deal" class="screen" aria-labelledby="dealTitle">
+        <div class="deal-head">
+          <span class="step-pill" id="dealProgress">Passing 1 / 4</span>
+          <div class="progress-track" aria-hidden="true"><div id="dealProgressBar" class="progress-fill"></div></div>
+          <h1 class="deal-title" id="dealTitle">Pass to P1</h1>
+          <p class="deal-sub" data-ui="dealPassHint">Make sure nobody else is peeking, then hold below to view.</p>
+        </div>
+
+        <button id="btnHoldPeek" class="peek-vault" type="button" aria-describedby="peekStateNote">
+          <span class="peek-face peek-cover" id="peekCover">
+            <svg class="vault-icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <strong class="peek-prompt" data-ui="holdToPeek">Hold to Peek Your Number</strong>
+            <span class="peek-sub" data-ui="holdSub">Release to hide · Auto-locks on tab switch</span>
+          </span>
+          <span class="peek-face peek-secret" id="peekSecret" hidden>
+            <span id="peekNumbersContainer" class="peek-numbers-wrap"></span>
+            <span class="peek-lock-note" data-ui="holdSub">Release to hide · Auto-locks on tab switch</span>
+          </span>
+        </button>
+
+        <p class="peek-status" id="peekStateNote" role="status"></p>
+
+        <div class="action-bar stack-mobile">
+          <button id="btnDealNext" class="btn btn-primary btn-lg" type="button" disabled>
+            <span id="dealNextLabel">Hide &amp; Pass to Next</span>
+          </button>
+          <button id="btnDealReset" class="btn btn-ghost" type="button" data-ui="dealResetBtn">Back to setup</button>
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 3: DISCUSS & ORDER ==================== -->
+      <section id="screen-discuss" class="screen" aria-labelledby="topicPromptText">
+        <div id="stickyTopicBar" class="sticky-topic-bar" hidden aria-hidden="true">
+          <strong id="stickyTopicPrompt" class="sticky-topic-prompt">—</strong>
+          <div class="sticky-topic-ends" dir="ltr">
+            <span class="end-chip low">1 · <span id="stickyTopicLow">—</span></span>
+            <span class="end-chip high">100 · <span id="stickyTopicHigh">—</span></span>
+          </div>
+        </div>
+
+        <article id="discussTopicCard" class="topic-card">
+          <div class="topic-meta-row">
+            <span class="topic-badge" id="topicPackBadge">Shared Prompt</span>
+            <button id="btnRerollTopic" class="mini-btn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                <path d="M16 16h5v5"/>
+              </svg>
+              <span data-ui="rerollTopicBtn">New Prompt</span>
+            </button>
+          </div>
+          <h1 class="topic-prompt" id="topicPromptText">—</h1>
+          <div class="spectrum-bar" dir="ltr">
+            <div class="spectrum-end low">
+              <span class="spectrum-num">1</span>
+              <span class="spectrum-label" id="topicLowLabel">—</span>
+            </div>
+            <div class="spectrum-line" aria-hidden="true">
+              <span class="spectrum-dot"></span>
+              <span class="spectrum-dash"></span>
+              <span class="spectrum-dot amber"></span>
+            </div>
+            <div class="spectrum-end high">
+              <span class="spectrum-num">100</span>
+              <span class="spectrum-label" id="topicHighLabel">—</span>
+            </div>
+          </div>
+          <p class="rule-strip" data-ui="noNumbersRule">No numbers allowed! Describe clues out loud and line up from 1 to 100.</p>
+        </article>
+
+        <section class="panel order-panel" aria-labelledby="orderHeading">
+          <div class="panel-head">
+            <div>
+              <h2 id="orderHeading" data-ui="orderTitle">Line Up From Lowest to Highest</h2>
+              <p class="panel-sub" id="orderHintText" data-ui="orderHint">Drag cards, tap ▲▼ arrows, or tap two cards to swap.</p>
+            </div>
+            <button id="btnOpenRepeek" class="mini-btn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="11" width="16" height="10" rx="2"/>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+              </svg>
+              <span data-ui="peekSelfBtn">Forgot? Private Re-peek</span>
+            </button>
+          </div>
+
+          <div class="axis-tag" data-ui="slotLowEnd">1 End (Low)</div>
+          <ol id="orderList" class="order-list"></ol>
+          <div class="axis-tag high" data-ui="slotHighEnd">100 End (High)</div>
+        </section>
+
+        <div class="action-bar">
+          <button id="btnGoReveal" class="btn btn-primary btn-lg" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4"/>
+            </svg>
+            <span data-ui="goRevealBtn">Order Locked, Start Reveal!</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 4: REVEAL & RESULT ==================== -->
+      <section id="screen-reveal" class="screen" aria-labelledby="revealHeading">
+        <div class="reveal-topic-strip">
+          <strong id="revealHeading" class="reveal-topic-title">—</strong>
+          <div class="reveal-ends" dir="ltr">
+            <span class="end-chip low">1 · <span id="revealLowLabel">—</span></span>
+            <span class="end-chip high">100 · <span id="revealHighLabel">—</span></span>
+          </div>
+          <div class="reveal-meta-bar">
+            <span class="step-pill" id="revealProgress">Revealed 0 / 4</span>
+            <div class="progress-track" aria-hidden="true"><div id="revealProgressBar" class="progress-fill"></div></div>
+          </div>
+        </div>
+
+        <div id="resultBanner" class="result-banner" role="status" aria-live="polite" hidden>
+          <strong id="resultTitle">—</strong>
+          <p id="resultSub">—</p>
+          <div class="stat-grid">
+            <div class="stat-box"><span class="stat-label" data-ui="statCards">Cards</span><strong class="stat-val" id="statCards">0</strong></div>
+            <div class="stat-box"><span class="stat-label" data-ui="statBusts">Breaks</span><strong class="stat-val" id="statBusts">0</strong></div>
+            <div class="stat-box"><span class="stat-label" data-ui="statStreak">Streak</span><strong class="stat-val" id="statStreak">0</strong></div>
+            <div class="stat-box"><span class="stat-label" data-ui="statPack">Pack</span><strong class="stat-val stat-text" id="statPack">—</strong></div>
+          </div>
+        </div>
+
+        <ol id="revealList" class="reveal-list"></ol>
+
+        <section id="idealPanel" class="panel ideal-panel" hidden>
+          <div class="panel-head">
+            <h2 data-ui="idealOrderTitle">Ideal Ascending Order</h2>
+          </div>
+          <ol id="idealList" class="ideal-list"></ol>
+        </section>
+
+        <div id="revealControls" class="action-bar stack-mobile">
+          <button id="btnRevealNext" class="btn btn-primary btn-lg" type="button">Reveal Next</button>
+          <button id="btnRevealAll" class="btn btn-secondary" type="button" data-ui="revealAllBtn">Reveal All</button>
+          <button id="btnBackToOrder" class="btn btn-ghost" type="button" data-ui="backToOrderBtn">Back to Ordering</button>
+        </div>
+
+        <div id="resultControls" class="action-bar stack-mobile" hidden>
+          <button id="btnNextRound" class="btn btn-primary btn-lg" type="button" data-ui="nextRoundBtn">Next Round (Same Group)</button>
+          <button id="btnOpenPoster" class="btn btn-amber" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2.5"/>
+              <circle cx="9" cy="9" r="2"/>
+              <path d="m21 15-4.5-4.5L7 20"/>
+            </svg>
+            <span data-ui="shareCardBtn">Result Card</span>
+          </button>
+          <button id="btnResultBack" class="btn btn-ghost" type="button" data-ui="backSetupBtn">Back to Setup</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== DIALOG: HELP, CUSTOM & SYSTEM ==================== -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <section class="dialog-section">
+      <h3 data-ui="helpRulesTitle">How to Play (3 Steps)</h3>
+      <ol class="rules-list">
+        <li data-ui="helpRule1">Pass the phone around. Hold to peek at your unique secret number (1–100), then release to hide.</li>
+        <li data-ui="helpRule2">Read the shared prompt. Never say your number! Describe examples out loud and agree on an order from 1 to 100.</li>
+        <li data-ui="helpRule3">Reveal cards in order. If a card is lower than the previous one, it triggers a BUST break line. All ascending wins!</li>
+      </ol>
+      <div class="dialog-inline-actions">
+        <button id="btnHelpShare" class="btn btn-secondary" type="button" data-ui="helpShareBtn">Share this game</button>
+      </div>
+    </section>
+
+    <section class="dialog-section">
+      <h3 data-ui="customTitle">Custom Prompts (one per line)</h3>
+      <p class="dialog-note" data-ui="customDesc">Format: Prompt | 1-end label | 100-end label (or just Prompt). Saved locally.</p>
+      <textarea id="customInput" rows="5" placeholder=""></textarea>
+      <p id="customStatus" class="dialog-note" role="status"></p>
+      <div class="dialog-inline-actions">
+        <button id="btnSaveCustom" class="btn btn-primary" type="button" data-ui="customSaveBtn">Save Custom Prompts</button>
+        <button id="btnClearCustom" class="btn btn-ghost danger-text" type="button" data-ui="customClearBtn">Clear Custom Prompts</button>
+      </div>
+    </section>
+
+    <section class="dialog-section dialog-danger-zone">
+      <button id="btnResetAll" class="btn btn-ghost danger-text full-w" type="button" data-ui="helpResetAllBtn">Reset players &amp; defaults</button>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+    <footer class="dialog-footer">
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More TaiOne tools</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <!-- ==================== DIALOG: PRIVATE RE-PEEK ==================== -->
+  <dialog id="repeekDialog" aria-labelledby="repeekHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="repeekHeading" data-ui="peekDialogTitle">Private Re-peek</h2>
+      <button id="btnCloseRepeek" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p class="dialog-note" data-ui="peekDialogHint">Choose your name, hold the card to peek, release to hide.</p>
+    <div id="repeekPlayerChips" class="repeek-chips"></div>
+    <button id="btnRepeekHold" class="peek-vault compact" type="button">
+      <span class="peek-face peek-cover" id="repeekCover">
+        <strong class="peek-prompt" data-ui="holdToPeek">Hold to Peek Your Number</strong>
+        <span class="peek-sub" data-ui="holdSub">Release to hide · Auto-locks on tab switch</span>
+      </span>
+      <span class="peek-face peek-secret" id="repeekSecret" hidden>
+        <span id="repeekNumbersContainer" class="peek-numbers-wrap"></span>
+      </span>
+    </button>
+    <button id="btnRepeekDone" class="btn btn-secondary full-w" type="button" data-ui="peekDialogClose">Done</button>
+  </dialog>
+
+  <!-- ==================== DIALOG: RESULT SHARE POSTER ==================== -->
+  <dialog id="posterDialog" aria-labelledby="posterHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="posterHeading" data-ui="posterTitle">Share Result Card</h2>
+      <button id="btnClosePoster" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <canvas id="posterCanvas" class="poster-canvas" width="900" height="1200" aria-label="Result card preview"></canvas>
+    <div class="dialog-inline-actions">
+      <button id="btnDownloadPoster" class="btn btn-primary" type="button" data-ui="posterDownload">Download PNG Card</button>
+      <button id="btnCopySummary" class="btn btn-secondary" type="button" data-ui="posterCopy">Copy Summary Text</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "moreApps": "More TaiOne tools"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "moreApps": "更多 TaiOne 小工具"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "moreApps": "更多 TaiOne 小工具"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "moreApps": "TaiOne のほかのツール"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "moreApps": "TaiOne의 다른 도구"
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "moreApps": "Más herramientas de TaiOne"
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "moreApps": "Mais ferramentas de TaiOne"
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "moreApps": "Plus d’outils TaiOne"
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "moreApps": "Weitere TaiOne-Tools"
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "moreApps": "Altri strumenti TaiOne"
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "moreApps": "Другие инструменты TaiOne"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "moreApps": "Diğer TaiOne araçları"
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "moreApps": "المزيد من أدوات TaiOne"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "moreApps": "और TaiOne टूल"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "moreApps": "আরও TaiOne টুল"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "moreApps": "Alat TaiOne lainnya"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "moreApps": "Thêm công cụ TaiOne"
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "moreApps": "เครื่องมือ TaiOne เพิ่มเติม"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// 5 curated themed packs × 18 original, alcohol-free, multi-generational prompts = 90 prompts.
+// Format per prompt: [promptText, lowEndLabel (1), highEndLabel (100)].
+const PACK_META = [
+  { id: 'camp', count: 18 },
+  { id: 'family', count: 18 },
+  { id: 'food', count: 18 },
+  { id: 'work', count: 18 },
+  { id: 'kids', count: 18 }
+];
+
+const TOPIC_PACKS = {
+  'zh-TW': {
+    camp: [
+      ['末日避難第一個帶的東西', '最廢沒用', '必帶神裝'],
+      ['荒島求生最希望漂來的物資', '直接絕望', '活成度假村'],
+      ['露營忘了帶哪一樣會最崩潰', '根本沒差', '當場收帳回家'],
+      ['颱風停電時家裡最有用的物品', '純佔空間', '救命神器'],
+      ['遇到野生黑熊時最蠢的應對方式', '還有點道理', '蠢到上新聞'],
+      ['爬山途中最想丟進山谷的裝備', '輕巧又神', '重死又沒用'],
+      ['露營搭帳篷時最讓人翻白眼的行為', '還算可愛', '想直接絕交'],
+      ['把一塊磚頭拿去野外求生的妙用', '完全廢物', '能蓋出別墅'],
+      ['去南極探險時塞進行李的私人小物', '當場結冰廢掉', '精神支柱'],
+      ['森林迷路時聽到什麼聲音最安心', '毛骨悚然', '得救了'],
+      ['野外露營晚上煮出什麼最能收買人心', '沒人想碰', '全營起立鼓掌'],
+      ['把超商當避難所，最先搶的貨架', '擺著都嫌占', '撐過一整個冬天'],
+      ['露營遇到連續大雨時的最佳活動', '更慘更悶', '比晴天還好玩'],
+      ['一艘木筏快沉了，最先踢下海的東西', '死也不能丟', '第一個掰掰'],
+      ['選一隻動物當荒島求生夥伴', '拖油瓶', '萬能保鏢'],
+      ['露營隔天起床最痛苦的一件事', '小事一樁', '懷疑人生'],
+      ['背包只剩一點空間，硬要塞什麼進去', '根本多餘', '關鍵救星'],
+      ['看到什麼地形會立刻決定不紮營', '堪稱五星級', '逃命要緊']
+    ],
+    family: [
+      ['過年被親戚問到哪句話最想裝睡', '微笑點頭', '直接離席'],
+      ['帶什麼伴手禮回長輩家最安全', '被唸一整年', '原地封神'],
+      ['除夕夜打麻將或玩桌遊最怕遇到的對手', '送分財神', '心理陰影'],
+      ['過年大掃除最不想碰到的角落', '隨手搞定', '封印五十年'],
+      ['長輩群組傳什麼訊息最容易已讀不回', '立刻秒回', '滑過去當沒看到'],
+      ['家族合照時最尷尬的動作或表情', '自然好看', '想永久刪除'],
+      ['紅包收到什麼金額最有驚喜感', '不如給發票', '手抖不敢收'],
+      ['過年期間吃什麼連續五天會瘋掉', '每天吃都行', '聞到就反胃'],
+      ['親戚炫耀小孩哪件事最讓人無言', '真心佩服', '假笑到抽筋'],
+      ['在家族旅遊裡最討喜的角色', '全程雷包', '全團靈魂支柱'],
+      ['被長輩塞了一樣你根本不會用的東西', '超實用', '放十年不拆封'],
+      ['過年拜訪遠房親戚前最焦慮的事', '毫無壓力', '想裝病請假'],
+      ['返鄉塞在高速公路上最解悶的事', '越弄越躁', '瞬間到達目的地'],
+      ['年夜飯桌上最快被搶光的菜', '剩到初五', '轉一圈就沒了'],
+      ['被叫去幫忙切水果或洗碗時的內心戲', '樂在其中', '靈魂出竅'],
+      ['長輩說「我沒生氣」時的真實火氣值', '真的沒事', '火山即將爆發'],
+      ['親戚小孩來家裡最怕他碰什麼', '隨便玩', '心碎到昏倒'],
+      ['過年放假最後一天晚上的心情', '滿滿電力', '想再多放一週']
+    ],
+    food: [
+      ['半夜十一點肚子餓，最罪惡的宵夜', '根本減脂餐', '熱量核爆'],
+      ['手搖飲去冰微糖配什麼料最對味', '完全不搭', '人間極品'],
+      ['這輩子吃過最不能理解的披薩口味', '意外好吃', '義大利人暴怒'],
+      ['夜市攤位排隊超過半小時值得嗎', '浪費生命', '排兩小時也甘願'],
+      ['冰箱剩哪些東西組合起來像暗黑料理', '勉強入口', '需要叫救護車'],
+      ['火鍋裡最沒有存在感的配料', '少了就毀了', '純粹湊數'],
+      ['早餐店點什麼最能代表一個人的靈魂', '路人等級', '霸氣王者'],
+      ['吃完滿嘴味道、絕對不能在約會前吃的食物', '口氣超清新', '對方當場退場'],
+      ['超商微波食品的隱藏王者', '買了後悔', '吊打餐廳'],
+      ['便當裡出現什麼配菜會立刻皺眉頭', '超愛加點', '整盒瞬間毀掉'],
+      ['冬天吹冷風時最療癒的一口熱湯或飲品', '喝了更冷', '整個人復活'],
+      ['吃到飽餐廳裡最容易讓人後悔先吃的東西', '回本神器', '兩口就陣亡'],
+      ['鹹甜衝突到最挑戰極限的食物組合', '神仙絕配', '味覺災難'],
+      ['切開發現裡面空心的東西有多讓人心碎', '沒差', '一生陰影'],
+      ['朋友煮飯難吃時最委婉的稱讚', '聽得出真心', '一聽就知道慘了'],
+      ['可以每天吃不膩的國民小吃', '吃一次就夠', '吃到一百歲'],
+      ['吃完泡麵絕對要加的隱藏靈魂配料', '加了像犯罪', '不加像白吃'],
+      ['最怕被別人從自己盤子裡偷夾走的食物', '大方送你', '立刻翻桌']
+    ],
+    work: [
+      ['開會聽到哪一句話會瞬間靈魂出竅', '幹勁十足', '想把筆電合起來'],
+      ['禮拜一早上九點最不想收到的訊息', '心情變好', '想當場登出'],
+      ['同事哪一種小習慣最容易讓人默默扣分', '毫不在意', '想換座位'],
+      ['在茶水間遇到老闆最尷尬的開場白', '自然親切', '空氣直接凍結'],
+      ['寫報告或簡報時最讓人崩潰的突發狀況', '五秒搞定', '重做一整個週末'],
+      ['公司團建活動中最想逃走的環節', '超有趣想參加', '寧願加班寫表'],
+      ['把一句職場黑話翻成大白話有多刺耳', '溫柔中肯', '直擊心臟'],
+      ['下班前一分鐘被丟什麼任務最想哭', '隨手就能解', '明早不用睡了'],
+      ['遠距開會忘記關鏡頭或麥克風的社死程度', '沒人發現', '明天不敢打卡'],
+      ['辦公桌上最能透露一個人壓力值的物件', '佛系養生', '隨時會爆炸'],
+      ['面試官問哪一題最難不說假話', '秒答滿分', '腦袋當場空白'],
+      ['收到「有空嗎？聊一下」這四個字的驚嚇度', '可能是加薪', '以為要被開除'],
+      ['午休時間最奢華的小確幸', '聊勝於無', '像在度假'],
+      ['專案終於上線那天，最想立刻做的事', '繼續檢查', '大吼放假'],
+      ['信件結尾寫哪一句話代表對方其實火大了', '真的很有禮貌', '已經在磨刀'],
+      ['尾牙抽中什麼獎最尷尬', '不如發現金', '歡呼聲掀屋頂'],
+      ['辦公室冷氣太冷或太熱時的極限生存裝備', '根本沒用', '全樓最羨慕'],
+      ['週五下午四點五十分的戰鬥力', '全力衝刺', '肉體還在心已飛']
+    ],
+    kids: [
+      ['如果你能擁有一種有點雞肋的超能力', '完全沒用', '意外超實用'],
+      ['哪一種恐龍或怪獸適合養在家裡當寵物', '馬上搬家', '萌到想抱緊'],
+      ['玩具踩到赤腳時的痛覺排行榜', '軟綿綿', '靈魂飛上天'],
+      ['把學校或補習班改造成遊樂園最想加什麼設施', '更無聊', '每天搶第一到校'],
+      ['如果動物會說話，誰最愛碎念抱怨', '沉默寡言', '一天講八萬字'],
+      ['用三個普通生活用品組成對抗外星人的武器', '外星人笑死', '直接嚇跑艦隊'],
+      ['夢到什麼會讓人半夜笑醒', '平平無奇', '想立刻再睡回去'],
+      ['最希望從天上掉下來的東西', '砸到好痛', '全鎮尖叫歡呼'],
+      ['如果一天有 48 小時，多出來的時間要幹嘛', '繼續無聊', '人生圓滿了'],
+      ['最難向小朋友解釋的一件大人規則', '一講就懂', '連大人都答不出'],
+      ['小時候最相信、長大發現被騙的傳說', '早就知道', '震撼一整週'],
+      ['能跟一種卡通生物互換身體一天，你選誰', '超慘超累', '爽到不想換回'],
+      ['遊樂園排隊兩小時，哪個設施最容易令人失望', '超值得', '下來想退票'],
+      ['如果家裡冰箱是任意門，最想通往哪裡', '隔壁巷口', '夢幻祕境'],
+      ['最想帶進時光機送給十年前自己的小提示', '完全沒差', '直接改變命運'],
+      ['在秘密基地裡絕不能少的裝飾或道具', '誰要放這個', '全班都想參觀'],
+      ['最適合當睡前故事主角的奇怪東西', '立刻失眠', '秒睡作好夢'],
+      ['暑假作業最後一天才想到要做的崩潰度', '輕鬆搞定', '全家人一起哭']
+    ]
+  },
+  en: {
+    camp: [
+      ['First item to grab in a doomsday evacuation', 'Useless dead weight', 'Ultimate lifesaver'],
+      ['Best supply to wash up on a desert island', 'Instant despair', 'Five-star resort'],
+      ['Camping item that ruins the trip if forgotten', 'Barely notice', 'Pack up and go home'],
+      ['Most useful home item during a typhoon blackout', 'Takes up space', 'Absolute hero'],
+      ['Silliest reaction to spotting a wild bear', 'Makes some sense', 'Front-page blunder'],
+      ['Hiking gear you most want to toss off a cliff', 'Featherlight gem', 'Heavy and pointless'],
+      ['Most eye-rolling behavior while pitching a tent', 'Kind of cute', 'Ending the friendship'],
+      ['Cleverest wilderness use for a single brick', 'Totally useless', 'Builds a cabin'],
+      ['Personal luxury to smuggle to Antarctica', 'Freezes solid', 'Morale superpower'],
+      ['Most comforting sound when lost in the woods', 'Chilling horror', 'We are saved'],
+      ['Campfire dinner that wins over every camper', 'Nobody touches it', 'Standing ovation'],
+      ['Convenience store aisle to raid first in a crisis', 'Not worth carrying', 'Survive all winter'],
+      ['Best activity during non-stop campsite rain', 'Even more miserable', 'Better than sunshine'],
+      ['First item kicked off a sinking wooden raft', 'Protect at all costs', 'Bye immediately'],
+      ['Pick an animal partner for island survival', 'Total liability', 'All-purpose bodyguard'],
+      ['Worst part of waking up in a tent', 'No big deal', 'Questioning life'],
+      ['Extra item crammed into an already full pack', 'Why bother', 'Clutch game-changer'],
+      ['Terrain feature that makes you refuse to camp', 'Five-star flat spot', 'Run right now']
+    ],
+    family: [
+      ['Holiday relative question that makes you pretend to sleep', 'Smile and nod', 'Exit the room'],
+      ['Safest gift to bring to older relatives', 'Roast all year', 'Instant legend'],
+      ['Worst board-game opponent on holiday night', 'Free points', 'Emotional damage'],
+      ['Least favorite corner during annual deep cleaning', 'Done in a minute', 'Sealed for decades'],
+      ['Family group-chat message easiest to ignore', 'Reply immediately', 'Scroll past forever'],
+      ['Most awkward pose in a family group photo', 'Surprisingly good', 'Delete forever'],
+      ['Surprise level of what arrives in a gift envelope', 'Worse than receipts', 'Hands shaking'],
+      ['Dish that drives you crazy after five straight days', 'Eat it daily', 'Sick from the smell'],
+      ['Humble-brag about a kid that leaves you speechless', 'Actually impressive', 'Fake smile cramps'],
+      ['Most beloved role on a big family road trip', 'Pure chaos', 'Heart of the group'],
+      ['Unwanted hand-me-down you pretend to love', 'Secretly useful', 'Unopened for ten years'],
+      ['Biggest worry before visiting distant relatives', 'Zero stress', 'Fake a mild cold'],
+      ['Best way to survive five hours of holiday traffic', 'Makes it worse', 'Time melts away'],
+      ['Dish that vanishes fastest from the dinner table', 'Left until Friday', 'Gone in one spin'],
+      ['Inner mood when told to go help wash the dishes', 'Happily helping', 'Soul leaves body'],
+      ['Real anger level when elders say "I am not mad"', 'Actually calm', 'Volcano erupting'],
+      ['Thing you least want visiting kids to touch', 'Go ahead and play', 'Instant heartbreak'],
+      ['Mood on the very last night of a long holiday', 'Fully recharged', 'Need another week']
+    ],
+    food: [
+      ['Most sinful snack to eat at 11 PM', 'Basically a salad', 'Calorie supernova'],
+      ['Bubble tea topping that pairs best with light sweetness', 'Total mismatch', 'Pure perfection'],
+      ['Most baffling pizza topping you have heard of', 'Surprisingly tasty', 'Chefs weep'],
+      ['Night market food worth waiting 30+ minutes for', 'Waste of time', 'Queue for two hours'],
+      ['Fridge leftovers combined into mystery soup', 'Edible enough', 'Call an ambulance'],
+      ['Hot-pot ingredient with the least personality', 'Essential star', 'Just filler'],
+      ['Breakfast order that best defines someone’s aura', 'Background extra', 'Main-character energy'],
+      ['Food you must never eat right before a first date', 'Minty fresh', 'Date ends early'],
+      ['Hidden champion of convenience-store meals', 'Instant regret', 'Beats a restaurant'],
+      ['Lunchbox side dish that sparks instant frowns', 'Always add extra', 'Ruins the whole box'],
+      ['Most comforting hot drink on a freezing evening', 'Makes you colder', 'Full HP restored'],
+      ['Buffet trap dish that makes you regret starting with it', 'Value champion', 'KO in two bites'],
+      ['Boldest sweet-and-salty combo on the planet', 'Heavenly match', 'Flavor disaster'],
+      ['Heartbreak of slicing open food that is hollow inside', 'Whatever', 'Lifelong scar'],
+      ['Politest compliment for a friend’s awful cooking', 'Sounds genuine', 'Clearly a disaster'],
+      ['Everyday street food you could eat forever', 'Once is plenty', 'Until age 100'],
+      ['Secret instant-noodle upgrade that defines you', 'Should be illegal', 'Missing half its soul'],
+      ['Food you guard hardest from plate-raiding friends', 'Take the whole lot', 'Instant table flip']
+    ],
+    work: [
+      ['Meeting phrase that instantly empties your soul', 'Energizes everyone', 'Snap the laptop shut'],
+      ['Worst Monday 9 AM message to wake up to', 'Brightens the week', 'Want to log out'],
+      ['Coworker habit that silently drops trust points', 'No bother at all', 'Swap desks now'],
+      ['Most awkward small talk with the boss by the kettle', 'Warm and natural', 'Air freezes solid'],
+      ['Worst surprise while finishing a big slide deck', 'Five-second fix', 'Bye-bye weekend'],
+      ['Team-building activity you want to escape most', 'Actually fun', 'Rather do spreadsheets'],
+      ['Corporate buzzword translated into plain honesty', 'Kind and fair', 'Direct hit'],
+      ['Task dropped one minute before clock-out', 'Easy win', 'No sleep tonight'],
+      ['Embarrassment level of unmuting on a video call', 'Nobody noticed', 'Switch careers'],
+      ['Desk item that exposes someone’s stress level', 'Zen calm', 'About to detonate'],
+      ['Interview question hardest to answer honestly', 'Easy full marks', 'Mind goes blank'],
+      ['Panic level of receiving "Got a quick minute?"', 'Probably praise', 'Pack your box'],
+      ['Most luxurious tiny joy during lunch break', 'Barely counts', 'Feels like vacation'],
+      ['First thing to do when a project finally launches', 'Keep checking logs', 'Celebrate loudly'],
+      ['Email sign-off that secretly means total fury', 'Genuinely polite', 'Sharpening knives'],
+      ['Most awkward office raffle prize to win', 'Give cash instead', 'Roof blows off'],
+      ['Ultimate survival gear for freezing office AC', 'Totally pointless', 'Whole floor envies you'],
+      ['Actual productivity at 4:50 PM on a Friday', 'Full turbo mode', 'Body here, soul gone']
+    ],
+    kids: [
+      ['A slightly goofy superpower you would actually pick', 'Totally useless', 'Shockingly handy'],
+      ['Dinosaur or monster to keep as a house pet', 'Move out today', 'Huggably cute'],
+      ['Pain level of stepping barefoot on a stray toy', 'Soft pillow', 'See the universe'],
+      ['Best upgrade if school turned into a theme park', 'Even more boring', 'First in line daily'],
+      ['Animal that would complain nonstop if it could talk', 'Quiet monk', '80,000 words a day'],
+      ['Household trio rigged as an alien-defense gadget', 'Aliens laugh hard', 'Fleet retreats'],
+      ['Dream that makes you wake up grinning', 'Totally ordinary', 'Jump back asleep'],
+      ['Thing you most wish would rain from the sky', 'Ouch, hurts', 'Whole town cheers'],
+      ['Best use of an extra 24 hours added to your day', 'Still bored', 'Life complete'],
+      ['Adult rule hardest to explain to a curious kid', 'Super obvious', 'Even adults freeze'],
+      ['Childhood myth you believed way too long', 'Never bought it', 'Shocked for a week'],
+      ['Cartoon creature to swap bodies with for one day', 'Exhausting mess', 'Never swap back'],
+      ['Theme-park ride least worth a two-hour line', 'Worth every minute', 'Ask for a refund'],
+      ['Best destination if your fridge were a magic portal', 'Corner bakery', 'Dream wonderland'],
+      ['Tiny tip you would send ten years back in time', 'Zero impact', 'Changes destiny'],
+      ['Must-have item inside a backyard secret hideout', 'Who needs that', 'Whole class visits'],
+      ['Strangest hero for a bedtime story', 'Wide awake', 'Sweet dreams fast'],
+      ['Panic of remembering holiday homework on the last night', 'Easy breeze', 'Whole family weeps']
+    ]
+  }
+};
+
+const PACK_LABELS = {
+  'zh-TW': {
+    mix: '全部混搭',
+    camp: '露營求生',
+    family: '過年親戚',
+    food: '美食宵夜',
+    work: '職場日常',
+    kids: '親子奇想',
+    custom: '自訂題目'
+  },
+  en: {
+    mix: 'Mix All',
+    camp: 'Camp Survival',
+    family: 'Family Gatherings',
+    food: 'Food & Snacks',
+    work: 'Work Life',
+    kids: 'Kids & Wonder',
+    custom: 'Custom Prompts'
+  }
+};
+
+const UI_TEXT = {
+  'zh-TW': {
+    appName: '秘密刻度',
+    soundOn: '音效開啟',
+    soundOff: '音效靜音',
+    restartTop: '返回設定',
+    subtitle: '只准吹牛形容，不准報出數字',
+    cfgTitle: '玩家與難度',
+    cfgPlayers: '人數（3–10 人）',
+    cfgDifficulty: '難度模式',
+    diffStandard: '標準（1 張／人）',
+    diffDouble: '進階雙卡（2 張／人）',
+    playersHintStandard: '{n} 人 · {cards} 張不重複數字',
+    playersHintDouble: '{n} 人 · 每人 2 張，共 {cards} 張排序',
+    editNamesDefault: '自訂玩家暱稱（預設 玩家 1–{n}）',
+    editNamesCustom: '自訂玩家暱稱（已填 {filled} / {n} 位）',
+    editNameAria: '編輯 {name} 的暱稱',
+    packTitle: '選擇題庫包',
+    packCountHint: '共 {n} 題',
+    customEmptyHint: '「？」可貼上自訂題目',
+    customPackCount: '{n} 題',
+    startBtn: '發牌開始',
+    dealProgress: '傳遞第 {i} / {total} 位',
+    dealPassTitle: '請傳給「{name}」',
+    dealPassHint: '確認旁人沒在看螢幕，再按住下方卡片偷看。',
+    holdToPeek: '按住偷看你的秘密數字',
+    holdSub: '放開即刻隱藏 · 切頁自動鎖定',
+    secretCardA: '卡 A',
+    secretCardB: '卡 B',
+    secretSingle: '秘密數字',
+    peekedOnce: '已查看 · 可放開並交接',
+    dealNextBtn: '隱藏並傳給下一位',
+    dealFinishBtn: '隱藏完畢，翻開題目',
+    dealNeedPeek: '請先按住偷看至少一次',
+    dealResetBtn: '重返設定',
+    discussTag: '共同題目',
+    rerollTopicBtn: '換一題',
+    noNumbersRule: '禁止報出數字！只用口頭描述，從 1 到 100 排好順序。',
+    peekSelfBtn: '忘了數字？防偷看重看',
+    orderTitle: '排出由小到大的順序',
+    orderHint: '點選兩張交換位置，或按 ▲▼ 調整順序（桌機亦可拖曳）。',
+    slotLowEnd: '1 端（最小）',
+    slotHighEnd: '100 端（最大）',
+    moveUpAria: '上移 {name}',
+    moveDownAria: '下移 {name}',
+    swapSelectedHint: '已選取「{name}」，點另一張交換（再點取消）',
+    goRevealBtn: '排好了，開始揭牌！',
+    revealProgress: '已翻開 {done} / {total} 張',
+    revealNextBtn: '揭開下一張（{name}）',
+    revealAllBtn: '全部揭曉',
+    backToOrderBtn: '回到排序微調',
+    tapToReveal: '點擊揭牌',
+    waitingReveal: '等待揭牌',
+    bustBanner: '爆掉！',
+    bustDivider: '斷裂點 · {prev} → {curr}（倒退 {diff}）',
+    resultPerfectTitle: '完美過關！全員升序成功',
+    resultPerfectSub: '{total} 張秘密數字由小到大一氣呵成，0 處斷裂！',
+    resultBustTitle: '可惜爆掉了！共 {busts} 處斷裂',
+    resultBustSub: '最佳連續升序 {streak} 張 · 來看看理想排序對照。',
+    idealOrderTitle: '理想升序對照',
+    statCards: '總牌數',
+    statBusts: '斷裂點',
+    statStreak: '最佳連勝',
+    statPack: '題庫',
+    nextRoundBtn: '下一回合（同名單重發）',
+    shareCardBtn: '結算分享卡',
+    backSetupBtn: '回到設定',
+    peekDialogTitle: '防偷看重看數字',
+    peekDialogHint: '選你的名字，按住下方卡片偷看，放開自動隱藏。',
+    peekDialogClose: '關上',
+    posterTitle: '結算分享卡',
+    posterDownload: '分享 / 下載圖片 (PNG)',
+    posterCopy: '複製戰報文字',
+    posterPerfect: '完美過關',
+    posterBusted: '爆掉 · {n} 處斷裂',
+    posterSub: '秘密刻度 Secret Scale · 1–100 合作派對',
+    customTitle: '自訂題目（每行一題）',
+    customDesc: '支援「題目 | 1端 | 100端」或只寫「題目」，即時保存在本機。',
+    customPlaceholder: '例如：\n末日避難第一個帶的東西 | 最廢沒用 | 必帶神裝\n過年最怕聽到的問題 | 沒什麼 | 直接逃跑',
+    customSaveBtn: '儲存自訂題目',
+    customClearBtn: '清空自訂題目',
+    customStatusCount: '目前已解析 {n} 題自訂題目。',
+    customSavedToast: '已儲存 {n} 題自訂題目',
+    customClearedToast: '已清空自訂題目',
+    customEmptyToast: '尚未輸入有效題目',
+    helpRulesTitle: '怎麼玩（3 秒上手）',
+    helpRule1: '依序傳手機，「按住偷看」自己的 1～100 不重複秘密數字，放開即隱藏。',
+    helpRule2: '翻開共同題目後，嚴禁報數字！只能口頭舉例或吹牛形容，一起把順序從 1（小）排到 100（大）。',
+    helpRule3: '主持人依序點開牌：後一張比前一張小就立刻「爆掉！」出現紅線斷裂點；全員升序則觸發大合唱勝利！',
+    helpShareBtn: '分享這個遊戲',
+    helpResetAllBtn: '重置玩家名單與預設',
+    confirmRestart: '確定要中止這回合並返回設定嗎？',
+    confirmClearCustom: '確定要清空全部自訂題目嗎？',
+    confirmResetAll: '確定要清除自訂名單並恢復預設設定嗎？',
+    shareTextApp: '來玩「秘密刻度 Secret Scale」！一機傳玩防偷看、90 題吹牛排座位派對遊戲（100% 離線）：',
+    copiedToast: '已複製到剪貼簿',
+    copyFailedToast: '無法自動複製，請手動選取',
+    posterDownloaded: '已產生並下載分享圖',
+    posterSharedToast: '已開啟系統分享',
+    roundSwapped: '已換新題目（數字不變）',
+    defaultPlayerPrefix: '玩家 ',
+    customLowDefault: '最小 / 最弱',
+    customHighDefault: '最大 / 最強',
+    customPackName: '自訂題目',
+    moreApps: '更多 TaiOne 小工具'
+  },
+  en: {
+    appName: 'Secret Scale',
+    soundOn: 'Sound on',
+    soundOff: 'Sound muted',
+    restartTop: 'Back to setup',
+    subtitle: 'Describe the vibe, never say your number',
+    cfgTitle: 'Players & Difficulty',
+    cfgPlayers: 'Players (3–10)',
+    cfgDifficulty: 'Difficulty',
+    diffStandard: 'Standard (1 card each)',
+    diffDouble: 'Double Card (2 cards each)',
+    playersHintStandard: '{n} players · {cards} unique numbers',
+    playersHintDouble: '{n} players · 2 each ({cards} cards to order)',
+    editNamesDefault: 'Custom nicknames (default P1–P{n})',
+    editNamesCustom: 'Custom nicknames ({filled} / {n} set)',
+    editNameAria: 'Edit nickname for {name}',
+    packTitle: 'Prompt Pack',
+    packCountHint: '{n} prompts',
+    customEmptyHint: 'Paste custom prompts inside “?”',
+    customPackCount: '{n} custom',
+    startBtn: 'Deal Numbers',
+    dealProgress: 'Passing {i} / {total}',
+    dealPassTitle: 'Pass to {name}',
+    dealPassHint: 'Make sure nobody else is peeking, then hold below to view.',
+    holdToPeek: 'Hold to Peek Your Number',
+    holdSub: 'Release to hide · Auto-locks on tab switch',
+    secretCardA: 'Card A',
+    secretCardB: 'Card B',
+    secretSingle: 'Secret Number',
+    peekedOnce: 'Seen · safe to release & pass',
+    dealNextBtn: 'Hide & Pass to Next',
+    dealFinishBtn: 'Hide & Reveal Prompt',
+    dealNeedPeek: 'Hold to peek at least once first',
+    dealResetBtn: 'Back to setup',
+    discussTag: 'Shared Prompt',
+    rerollTopicBtn: 'New Prompt',
+    noNumbersRule: 'No numbers allowed! Describe clues out loud and line up from 1 to 100.',
+    peekSelfBtn: 'Forgot? Private Re-peek',
+    orderTitle: 'Line Up From Lowest to Highest',
+    orderHint: 'Tap two cards to swap, or use ▲▼ arrows (drag on desktop).',
+    slotLowEnd: '1 End (Low)',
+    slotHighEnd: '100 End (High)',
+    moveUpAria: 'Move {name} up',
+    moveDownAria: 'Move {name} down',
+    swapSelectedHint: 'Selected {name} — tap another card to swap (tap again to cancel)',
+    goRevealBtn: 'Order Locked, Start Reveal!',
+    revealProgress: 'Revealed {done} / {total}',
+    revealNextBtn: 'Reveal Next ({name})',
+    revealAllBtn: 'Reveal All',
+    backToOrderBtn: 'Back to Ordering',
+    tapToReveal: 'Tap to reveal',
+    waitingReveal: 'Up next',
+    bustBanner: 'BUST!',
+    bustDivider: 'Break point · {prev} → {curr} (dropped {diff})',
+    resultPerfectTitle: 'Perfect Run! Ascending Clear',
+    resultPerfectSub: 'All {total} secret numbers rose in order with 0 breaks!',
+    resultBustTitle: 'Busted! {busts} Break Point(s)',
+    resultBustSub: 'Best ascending streak: {streak} card(s). Compare with the ideal order below.',
+    idealOrderTitle: 'Ideal Ascending Order',
+    statCards: 'Cards',
+    statBusts: 'Breaks',
+    statStreak: 'Best Streak',
+    statPack: 'Pack',
+    nextRoundBtn: 'Next Round (Same Group)',
+    shareCardBtn: 'Result Card',
+    backSetupBtn: 'Back to Setup',
+    peekDialogTitle: 'Private Re-peek',
+    peekDialogHint: 'Choose your name, hold the card to peek, release to hide.',
+    peekDialogClose: 'Done',
+    posterTitle: 'Share Result Card',
+    posterDownload: 'Share / Download PNG',
+    posterCopy: 'Copy Summary Text',
+    posterPerfect: 'PERFECT CLEAR',
+    posterBusted: 'BUSTED · {n} break(s)',
+    posterSub: 'Secret Scale · 1–100 Cooperative Party Game',
+    customTitle: 'Custom Prompts (one per line)',
+    customDesc: 'Format: Prompt | 1-end label | 100-end label (or just Prompt). Saved locally.',
+    customPlaceholder: 'Example:\nFirst item in a blackout | Useless | Lifesaver\nWorst small-talk question | Totally fine | Run away',
+    customSaveBtn: 'Save Custom Prompts',
+    customClearBtn: 'Clear Custom Prompts',
+    customStatusCount: '{n} custom prompt(s) parsed.',
+    customSavedToast: 'Saved {n} custom prompt(s)',
+    customClearedToast: 'Cleared custom prompts',
+    customEmptyToast: 'No valid prompts found',
+    helpRulesTitle: 'How to Play (3 Steps)',
+    helpRule1: 'Pass the phone around. Hold to peek at your unique secret number (1–100), then release to hide.',
+    helpRule2: 'Read the shared prompt. Never say your number! Describe examples out loud and agree on an order from 1 to 100.',
+    helpRule3: 'Reveal cards in order. If a card is lower than the previous one, it triggers a BUST break line. All ascending wins!',
+    helpShareBtn: 'Share this game',
+    helpResetAllBtn: 'Reset players & defaults',
+    confirmRestart: 'Stop this round and return to setup?',
+    confirmClearCustom: 'Clear all custom prompts?',
+    confirmResetAll: 'Clear custom names and reset defaults?',
+    shareTextApp: 'Play Secret Scale — offline 1–100 cooperative bluff-and-order party game (90 prompts, one phone):',
+    copiedToast: 'Copied to clipboard',
+    copyFailedToast: 'Copy unavailable — please select manually',
+    posterDownloaded: 'Result card PNG downloaded',
+    posterSharedToast: 'Opened share sheet',
+    roundSwapped: 'New prompt drawn (numbers kept)',
+    defaultPlayerPrefix: 'P',
+    customLowDefault: 'Lowest / Weakest',
+    customHighDefault: 'Highest / Strongest',
+    customPackName: 'Custom Prompts',
+    moreApps: 'More TaiOne tools'
+  }
+};
+
+function getUiLang(code) {
+  return code === 'zh-TW' ? 'zh-TW' : 'en';
+}
+
+function getPackLabel(packId, lang) {
+  const uiLang = getUiLang(lang);
+  return PACK_LABELS[uiLang][packId] || PACK_LABELS.en[packId] || packId;
+}
+
+function getBuiltinTopics(packId, lang) {
+  const uiLang = getUiLang(lang);
+  const bank = TOPIC_PACKS[uiLang] || TOPIC_PACKS.en;
+  if (packId === 'mix') {
+    const all = [];
+    for (const meta of PACK_META) {
+      const items = bank[meta.id] || [];
+      for (let i = 0; i < items.length; i++) {
+        all.push({ pack: meta.id, prompt: items[i][0], low: items[i][1], high: items[i][2] });
+      }
+    }
+    return all;
+  }
+  const items = bank[packId] || [];
+  return items.map(row => ({ pack: packId, prompt: row[0], low: row[1], high: row[2] }));
+}
+
+function parseCustomTopics(rawText, lang) {
+  const uiLang = getUiLang(lang);
+  const t = UI_TEXT[uiLang];
+  const lines = String(rawText || '').split(/\r?\n/);
+  const result = [];
+  for (const line of lines) {
+    const cleaned = line.trim();
+    if (!cleaned) continue;
+    const parts = cleaned.split(/\s*[|｜\t]\s*/);
+    const prompt = (parts[0] || '').trim();
+    if (!prompt) continue;
+    const low = (parts[1] || '').trim() || t.customLowDefault;
+    const high = (parts[2] || '').trim() || t.customHighDefault;
+    result.push({ pack: 'custom', prompt, low, high });
+  }
+  return result;
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { PACK_META, TOPIC_PACKS, PACK_LABELS, UI_TEXT, getUiLang, getPackLabel, getBuiltinTopics, parseCustomTopics };
+}
+</script>
+<script>
+'use strict';
+
+// ---------- Pure deterministic logic helpers (testable in Node) ----------
+function dealUniqueNumbers(totalCards, rng = Math.random) {
+  if (!Number.isInteger(totalCards) || totalCards < 1 || totalCards > 100) {
+    throw RangeError('totalCards must be an integer between 1 and 100');
+  }
+  const pool = Array.from({ length: 100 }, (_, i) => i + 1);
+  for (let i = 0; i < totalCards; i++) {
+    const j = i + Math.floor(rng() * (pool.length - i));
+    const tmp = pool[i];
+    pool[i] = pool[j];
+    pool[j] = tmp;
+  }
+  return pool.slice(0, totalCards);
+}
+
+function evaluateRevealSequence(values) {
+  const breaks = [];
+  let maxStreak = 0;
+  let currentStreak = 0;
+  let openingSafe = 0;
+  let brokeYet = false;
+  for (let i = 0; i < values.length; i++) {
+    if (i === 0) {
+      currentStreak = 1;
+      maxStreak = 1;
+      openingSafe = 1;
+      continue;
+    }
+    if (values[i] < values[i - 1]) {
+      breaks.push({
+        index: i,
+        prev: values[i - 1],
+        curr: values[i],
+        diff: values[i - 1] - values[i]
+      });
+      brokeYet = true;
+      currentStreak = 1;
+    } else {
+      currentStreak++;
+      if (!brokeYet) openingSafe++;
+      if (currentStreak > maxStreak) maxStreak = currentStreak;
+    }
+  }
+  return {
+    perfect: breaks.length === 0,
+    breaks,
+    breakCount: breaks.length,
+    openingStreak: openingSafe,
+    maxStreak
+  };
+}
+
+function formatText(tpl, vars) {
+  return String(tpl || '').replace(/\{(\w+)\}/g, (_, k) =>
+    Object.hasOwn(vars || {}, k) ? String(vars[k]) : ''
+  );
+}
+
+// ---------- Browser Application ----------
+if (typeof document !== 'undefined') {
+  const el = id => document.getElementById(id);
+  const KEY_LANG = 'secret-scale.language';
+  const KEY_CONFIG = 'secret-scale.config';
+  const KEY_CUSTOM = 'secret-scale.custom';
+  const KEY_SOUND = 'secret-scale.sound';
+
+  const DEFAULT_MIN_PLAYERS = 3;
+  const DEFAULT_MAX_PLAYERS = 10;
+
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { choice ||= matchLanguage(localStorage.getItem('archive:secret-scale:v002:' + KEY_LANG)); } catch {}
+
+  let soundEnabled = true;
+  try {
+    const savedSound = localStorage.getItem('archive:secret-scale:v002:' + KEY_SOUND);
+    if (savedSound === '0') soundEnabled = false;
+  } catch {}
+
+  let customRaw = '';
+  try { customRaw = localStorage.getItem('archive:secret-scale:v002:' + KEY_CUSTOM) || ''; } catch {}
+
+  function defaultNames() {
+    return Array.from({ length: DEFAULT_MAX_PLAYERS }, (_, i) => '');
+  }
+
+  function loadConfig() {
+    const fallback = { playerCount: 4, cardsPerPlayer: 1, packId: 'mix', customNames: defaultNames() };
+    try {
+      const raw = localStorage.getItem('archive:secret-scale:v002:' + KEY_CONFIG);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return fallback;
+      const playerCount = Number.isInteger(parsed.playerCount)
+        ? Math.min(DEFAULT_MAX_PLAYERS, Math.max(DEFAULT_MIN_PLAYERS, parsed.playerCount))
+        : 4;
+      const cardsPerPlayer = parsed.cardsPerPlayer === 2 ? 2 : 1;
+      const validPacks = new Set(['mix', 'camp', 'family', 'food', 'work', 'kids', 'custom']);
+      const packId = validPacks.has(parsed.packId) ? parsed.packId : 'mix';
+      const customNames = Array.from({ length: DEFAULT_MAX_PLAYERS }, (_, i) => {
+        const val = Array.isArray(parsed.customNames) ? parsed.customNames[i] : '';
+        return typeof val === 'string' ? val.slice(0, 18) : '';
+      });
+      return { playerCount, cardsPerPlayer, packId, customNames };
+    } catch {
+      return fallback;
+    }
+  }
+
+  let config = loadConfig();
+
+  // Game runtime state
+  let phase = 'setup'; // setup | deal | discuss | reveal
+  let players = [];    // [{ id, name, cards: [{ cardId, label, value }] }]
+  let dealIndex = 0;
+  let peekedCurrent = false;
+  let activeTopic = null;
+  let topicHistory = new Set();
+  let orderCards = []; // [{ cardId, playerIndex, playerName, slotTag, value }]
+  let selectedSwapCardId = null;
+  let revealedCount = 0;
+  let namesExpanded = false;
+  let repeekPlayerIdx = 0;
+  let toastTimer = null;
+  let audioCtx = null;
+
+  // Exposed for site.js update guard
+  const isRoundActive = () => phase !== 'setup';
+  window.__secretScaleRoundActive = isRoundActive;
+
+  // ---------- Persistence helpers ----------
+  function saveConfig() {
+    try { localStorage.setItem('archive:secret-scale:v002:' + KEY_CONFIG, JSON.stringify(config)); } catch {}
+  }
+  function saveSound() {
+    try { localStorage.setItem('archive:secret-scale:v002:' + KEY_SOUND, soundEnabled ? '1' : '0'); } catch {}
+  }
+  function saveCustom() {
+    try {
+      if (customRaw.trim()) localStorage.setItem('archive:secret-scale:v002:' + KEY_CUSTOM, customRaw);
+      else localStorage.removeItem('archive:secret-scale:v002:' + KEY_CUSTOM);
+    } catch {}
+  }
+
+  // ---------- Language helpers ----------
+  function currentSystemLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+  function ui() {
+    return UI_TEXT[getUiLang(currentSystemLang())];
+  }
+  function sys() {
+    return messages[currentSystemLang()];
+  }
+  function defaultPlayerName(index) {
+    return ui().defaultPlayerPrefix + (index + 1);
+  }
+  function getPlayerName(index) {
+    const custom = (config.customNames[index] || '').trim();
+    return custom || defaultPlayerName(index);
+  }
+
+  // ---------- Pure WebAudio synthesis ----------
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) {
+      try { audioCtx = new Ctx(); } catch { return null; }
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function playTone(freq, duration, type = 'triangle', gainPeak = 0.08, delay = 0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch {}
+  }
+
+  function playTick() {
+    playTone(540, 0.045, 'triangle', 0.045);
+  }
+
+  function playPeek() {
+    playTone(320, 0.07, 'sine', 0.05);
+    playTone(480, 0.09, 'sine', 0.04, 0.03);
+  }
+
+  function playHide() {
+    playTone(360, 0.06, 'sine', 0.04);
+    playTone(230, 0.08, 'sine', 0.035, 0.03);
+  }
+
+  function playDeal() {
+    [330, 392, 494].forEach((f, idx) => playTone(f, 0.08, 'triangle', 0.05, idx * 0.045));
+  }
+
+  function playFlipByValue(value) {
+    // Map 1..100 logarithmically onto 220Hz..880Hz rising tone
+    const ratio = (Math.max(1, Math.min(100, value)) - 1) / 99;
+    const freq = 220 * Math.pow(4, ratio);
+    playTone(freq, 0.16, 'triangle', 0.095, 0);
+    playTone(freq * 1.5, 0.11, 'sine', 0.035, 0.02);
+  }
+
+  function playBust() {
+    playTone(170, 0.28, 'sawtooth', 0.055, 0);
+    playTone(126, 0.36, 'sawtooth', 0.06, 0.12);
+    try { navigator.vibrate?.([80, 40, 110]); } catch {}
+  }
+
+  function playVictoryChoir() {
+    // Warm multi-voice choir chord: C4 - E4 - G4 - B4 - C5 with gentle detune
+    const notes = [261.63, 329.63, 392.0, 493.88, 523.25];
+    notes.forEach((freq, idx) => {
+      const start = idx * 0.075;
+      playTone(freq, 1.35, 'triangle', 0.055, start);
+      playTone(freq * 1.004, 1.25, 'sine', 0.035, start + 0.02);
+      playTone(freq * 0.996, 1.25, 'sine', 0.03, start + 0.025);
+    });
+    try { navigator.vibrate?.([45, 30, 45, 30, 90]); } catch {}
+  }
+
+  // ---------- Toast ----------
+  function showToast(msg) {
+    const node = el('toast');
+    node.textContent = msg;
+    node.classList.add('show');
+    try { node.showPopover?.(); } catch {}
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      node.classList.remove('show');
+      try { node.hidePopover?.(); } catch {}
+    }, 1900);
+  }
+
+  // ---------- Secret hide & tab-switch lock ----------
+  function setPeekVisible(vaultId, coverId, secretId, visible) {
+    const vault = el(vaultId);
+    const cover = el(coverId);
+    const secret = el(secretId);
+    if (!vault || !cover || !secret) return;
+    vault.classList.toggle('peeking', visible);
+    cover.hidden = visible;
+    secret.hidden = !visible;
+  }
+
+  function hideAllSecretsNow() {
+    setPeekVisible('btnHoldPeek', 'peekCover', 'peekSecret', false);
+    setPeekVisible('btnRepeekHold', 'repeekCover', 'repeekSecret', false);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') hideAllSecretsNow();
+  });
+  window.addEventListener('pagehide', hideAllSecretsNow);
+  window.addEventListener('blur', hideAllSecretsNow);
+  window.addEventListener('resize', hideAllSecretsNow);
+
+  // ---------- Screen switcher ----------
+  function showScreen(name) {
+    hideAllSecretsNow();
+    phase = name;
+    for (const key of ['setup', 'deal', 'discuss', 'reveal']) {
+      el('screen-' + key).classList.toggle('active', key === name);
+    }
+    el('btnRestartTop').hidden = name === 'setup';
+    if (name !== 'discuss') {
+      const sticky = el('stickyTopicBar');
+      if (sticky) sticky.hidden = true;
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  // ---------- Render helpers ----------
+  function makeEl(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function buildSecretTiles(container, cards) {
+    const t = ui();
+    container.replaceChildren();
+    for (const card of cards) {
+      const tile = makeEl('span', 'secret-tile');
+      const label = cards.length === 1 ? t.secretSingle : (card.slotTag === 'A' ? t.secretCardA : t.secretCardB);
+      tile.append(makeEl('span', 'secret-tile-label', label));
+      tile.append(makeEl('strong', 'secret-tile-num', String(card.value)));
+      const gauge = makeEl('span', 'mini-gauge');
+      const bar = makeEl('span', 'mini-gauge-bar');
+      bar.style.width = card.value + '%';
+      gauge.append(bar);
+      const ends = makeEl('span', 'mini-gauge-ends');
+      ends.append(makeEl('span', '', '1'), makeEl('span', '', '100'));
+      tile.append(gauge, ends);
+      container.append(tile);
+    }
+  }
+
+  function updateSoundButton() {
+    const t = ui();
+    const btn = el('btnSound');
+    btn.setAttribute('aria-pressed', String(soundEnabled));
+    btn.setAttribute('aria-label', soundEnabled ? t.soundOn : t.soundOff);
+    el('iconSoundOn').hidden = !soundEnabled;
+    el('iconSoundOff').hidden = soundEnabled;
+  }
+
+  // ---------- Topic deck ----------
+  function getAvailableTopics(packId) {
+    const lang = getUiLang(currentSystemLang());
+    const customList = parseCustomTopics(customRaw, lang);
+    if (packId === 'custom') return customList;
+    if (packId === 'mix') return [...getBuiltinTopics('mix', lang), ...customList];
+    return getBuiltinTopics(packId, lang);
+  }
+
+  function pickNextTopic() {
+    let pool = getAvailableTopics(config.packId);
+    if (!pool.length) {
+      config.packId = 'mix';
+      pool = getAvailableTopics('mix');
+    }
+    let candidates = pool.filter(item => !topicHistory.has(item.prompt));
+    if (!candidates.length) {
+      topicHistory.clear();
+      candidates = pool;
+    }
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    topicHistory.add(chosen.prompt);
+    return chosen;
+  }
+
+  // ---------- Render setup ----------
+  function renderSetup() {
+    const t = ui();
+    const cardsTotal = config.playerCount * config.cardsPerPlayer;
+    el('valPlayers').textContent = String(config.playerCount);
+    el('btnPlayersMinus').disabled = config.playerCount <= DEFAULT_MIN_PLAYERS;
+    el('btnPlayersPlus').disabled = config.playerCount >= DEFAULT_MAX_PLAYERS;
+    el('playersHint').textContent = config.cardsPerPlayer === 2
+      ? formatText(t.playersHintDouble, { n: config.playerCount, cards: cardsTotal })
+      : formatText(t.playersHintStandard, { n: config.playerCount, cards: cardsTotal });
+
+    const std = el('btnDiffStandard');
+    const dbl = el('btnDiffDouble');
+    std.classList.toggle('active', config.cardsPerPlayer === 1);
+    std.setAttribute('aria-checked', String(config.cardsPerPlayer === 1));
+    dbl.classList.toggle('active', config.cardsPerPlayer === 2);
+    dbl.setAttribute('aria-checked', String(config.cardsPerPlayer === 2));
+
+    // Player nickname inputs (collapsed by default for compact first screen)
+    const filledNames = config.customNames.slice(0, config.playerCount).filter(n => (n || '').trim()).length;
+    el('namesToggleLabel').textContent = filledNames > 0
+      ? formatText(t.editNamesCustom, { filled: filledNames, n: config.playerCount })
+      : formatText(t.editNamesDefault, { n: config.playerCount });
+    el('btnToggleNames').setAttribute('aria-expanded', String(namesExpanded));
+    const grid = el('playerNamesGrid');
+    grid.hidden = !namesExpanded;
+    grid.replaceChildren();
+    for (let i = 0; i < config.playerCount; i++) {
+      const wrap = makeEl('label', 'player-name-field');
+      wrap.append(makeEl('span', 'player-index', String(i + 1)));
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'player-name-input';
+      input.maxLength = 18;
+      input.value = config.customNames[i] || '';
+      input.placeholder = defaultPlayerName(i);
+      input.setAttribute('aria-label', formatText(t.editNameAria, { name: defaultPlayerName(i) }));
+      input.addEventListener('input', () => {
+        config.customNames[i] = input.value.slice(0, 18);
+        saveConfig();
+        const filledNow = config.customNames.slice(0, config.playerCount).filter(n => (n || '').trim()).length;
+        el('namesToggleLabel').textContent = filledNow > 0
+          ? formatText(ui().editNamesCustom, { filled: filledNow, n: config.playerCount })
+          : formatText(ui().editNamesDefault, { n: config.playerCount });
+      });
+      wrap.append(input);
+      grid.append(wrap);
+    }
+
+    // Packs
+    const lang = getUiLang(currentSystemLang());
+    const customList = parseCustomTopics(customRaw, lang);
+    const totalBuiltin = PACK_META.reduce((s, p) => s + p.count, 0);
+    if (config.packId === 'custom' && customList.length === 0) {
+      config.packId = 'mix';
+      saveConfig();
+    }
+
+    const packGrid = el('packGrid');
+    packGrid.replaceChildren();
+    const packEntries = [
+      { id: 'mix', count: totalBuiltin + customList.length },
+      ...PACK_META.map(p => ({ id: p.id, count: p.count })),
+      { id: 'custom', count: customList.length }
+    ];
+    for (const item of packEntries) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pack-btn' + (config.packId === item.id ? ' active' : '');
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', String(config.packId === item.id));
+      if (item.id === 'custom' && item.count === 0) btn.disabled = true;
+      btn.append(makeEl('strong', '', getPackLabel(item.id, lang)));
+      const countText = item.id === 'custom'
+        ? formatText(t.customPackCount, { n: item.count })
+        : formatText(t.packCountHint, { n: item.count });
+      btn.append(makeEl('span', '', countText));
+      btn.addEventListener('click', () => {
+        playTick();
+        config.packId = item.id;
+        saveConfig();
+        renderSetup();
+      });
+      packGrid.append(btn);
+    }
+
+    const activeCount = getAvailableTopics(config.packId).length;
+    el('packHint').textContent = formatText(t.packCountHint, { n: activeCount });
+    el('customTip').textContent = customList.length
+      ? formatText(t.customStatusCount, { n: customList.length })
+      : t.customEmptyHint;
+  }
+
+  // ---------- Start round & deal ----------
+  function startNewRound() {
+    hideAllSecretsNow();
+    const totalCards = config.playerCount * config.cardsPerPlayer;
+    const nums = dealUniqueNumbers(totalCards);
+    players = [];
+    orderCards = [];
+    let cursor = 0;
+    for (let i = 0; i < config.playerCount; i++) {
+      const pName = getPlayerName(i);
+      const cards = [];
+      for (let c = 0; c < config.cardsPerPlayer; c++) {
+        const slotTag = config.cardsPerPlayer === 2 ? (c === 0 ? 'A' : 'B') : '';
+        const card = {
+          cardId: `p${i}-c${c}`,
+          playerIndex: i,
+          playerName: pName,
+          slotTag,
+          value: nums[cursor++]
+        };
+        cards.push(card);
+        orderCards.push(card);
+      }
+      players.push({ index: i, name: pName, cards });
+    }
+    dealIndex = 0;
+    peekedCurrent = false;
+    selectedSwapCardId = null;
+    revealedCount = 0;
+    activeTopic = pickNextTopic();
+    playDeal();
+    renderDeal();
+    showScreen('deal');
+  }
+
+  // ---------- Render deal ----------
+  function renderDeal() {
+    const t = ui();
+    const p = players[dealIndex];
+    if (!p) return;
+    hideAllSecretsNow();
+    el('dealProgress').textContent = formatText(t.dealProgress, { i: dealIndex + 1, total: players.length });
+    el('dealProgressBar').style.width = Math.round(((dealIndex + (peekedCurrent ? 1 : 0)) / players.length) * 100) + '%';
+    el('dealTitle').textContent = formatText(t.dealPassTitle, { name: p.name });
+    buildSecretTiles(el('peekNumbersContainer'), p.cards);
+    const isLast = dealIndex >= players.length - 1;
+    el('dealNextLabel').textContent = isLast ? t.dealFinishBtn : t.dealNextBtn;
+    el('btnDealNext').disabled = !peekedCurrent;
+    el('peekStateNote').textContent = peekedCurrent ? t.peekedOnce : t.dealNeedPeek;
+  }
+
+  function bindHoldToPeek(btnId, coverId, secretId, onReveal) {
+    const btn = el(btnId);
+    const show = evt => {
+      if (evt.type === 'pointerdown' && evt.button !== undefined && evt.button !== 0 && evt.pointerType === 'mouse') return;
+      if (evt.cancelable) evt.preventDefault();
+      if (btn.classList.contains('peeking')) return;
+      setPeekVisible(btnId, coverId, secretId, true);
+      playPeek();
+      onReveal?.();
+    };
+    const hide = () => {
+      if (!btn.classList.contains('peeking')) return;
+      setPeekVisible(btnId, coverId, secretId, false);
+      playHide();
+    };
+    btn.addEventListener('pointerdown', show);
+    btn.addEventListener('pointerup', hide);
+    btn.addEventListener('pointercancel', hide);
+    btn.addEventListener('pointerleave', hide);
+    btn.addEventListener('keydown', evt => {
+      if ((evt.key === ' ' || evt.key === 'Enter') && !evt.repeat) show(evt);
+    });
+    btn.addEventListener('keyup', evt => {
+      if (evt.key === ' ' || evt.key === 'Enter') hide();
+    });
+    btn.addEventListener('blur', hide);
+    btn.addEventListener('contextmenu', evt => evt.preventDefault());
+  }
+
+  // ---------- Discuss & order ----------
+  function renderDiscussTopic() {
+    if (!activeTopic) return;
+    const lang = getUiLang(currentSystemLang());
+    const t = ui();
+    const packLabel = activeTopic.pack === 'custom'
+      ? t.customPackName
+      : getPackLabel(activeTopic.pack, lang);
+    el('topicPackBadge').textContent = t.discussTag + ' · ' + packLabel;
+    el('topicPromptText').textContent = activeTopic.prompt;
+    el('topicLowLabel').textContent = activeTopic.low;
+    el('topicHighLabel').textContent = activeTopic.high;
+    el('stickyTopicPrompt').textContent = activeTopic.prompt;
+    el('stickyTopicLow').textContent = activeTopic.low;
+    el('stickyTopicHigh').textContent = activeTopic.high;
+  }
+
+  if (typeof IntersectionObserver !== 'undefined') {
+    const topicObserver = new IntersectionObserver(entries => {
+      const entry = entries[0];
+      const sticky = el('stickyTopicBar');
+      if (!sticky) return;
+      const showSticky = phase === 'discuss' && entry && !entry.isIntersecting;
+      sticky.hidden = !showSticky;
+      sticky.setAttribute('aria-hidden', String(!showSticky));
+    }, { threshold: 0 });
+    const topicCardNode = el('discussTopicCard');
+    if (topicCardNode) topicObserver.observe(topicCardNode);
+  }
+
+  function swapOrderIndices(a, b) {
+    if (a < 0 || b < 0 || a >= orderCards.length || b >= orderCards.length || a === b) return;
+    const tmp = orderCards[a];
+    orderCards[a] = orderCards[b];
+    orderCards[b] = tmp;
+    playTick();
+    renderOrderList();
+  }
+
+  let dragSourceIndex = null;
+
+  function renderOrderList() {
+    const t = ui();
+    const list = el('orderList');
+    list.replaceChildren();
+
+    const selectedItem = orderCards.find(c => c.cardId === selectedSwapCardId);
+    el('orderHintText').textContent = selectedItem
+      ? formatText(t.swapSelectedHint, {
+          name: selectedItem.playerName + (selectedItem.slotTag ? ' · ' + selectedItem.slotTag : '')
+        })
+      : t.orderHint;
+
+    orderCards.forEach((card, idx) => {
+      const displayName = card.playerName + (card.slotTag ? ' · ' + card.slotTag : '');
+      const li = makeEl('li', 'order-item' + (card.cardId === selectedSwapCardId ? ' selected' : ''));
+      li.draggable = true;
+      li.dataset.index = String(idx);
+
+      li.addEventListener('dragstart', evt => {
+        dragSourceIndex = idx;
+        li.classList.add('dragging');
+        if (evt.dataTransfer) {
+          evt.dataTransfer.effectAllowed = 'move';
+          evt.dataTransfer.setData('text/plain', String(idx));
+        }
+      });
+      li.addEventListener('dragend', () => {
+        dragSourceIndex = null;
+        for (const row of list.children) row.classList.remove('dragging', 'drag-over');
+      });
+      li.addEventListener('dragover', evt => {
+        evt.preventDefault();
+        if (dragSourceIndex !== null && dragSourceIndex !== idx) li.classList.add('drag-over');
+      });
+      li.addEventListener('dragleave', () => li.classList.remove('drag-over'));
+      li.addEventListener('drop', evt => {
+        evt.preventDefault();
+        li.classList.remove('drag-over');
+        if (dragSourceIndex !== null && dragSourceIndex !== idx) {
+          const moved = orderCards.splice(dragSourceIndex, 1)[0];
+          orderCards.splice(idx, 0, moved);
+          dragSourceIndex = null;
+          selectedSwapCardId = null;
+          playTick();
+          renderOrderList();
+        }
+      });
+
+      const selectBtn = document.createElement('button');
+      selectBtn.type = 'button';
+      selectBtn.className = 'order-select-area';
+      const grip = makeEl('span', 'drag-grip');
+      grip.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></svg>';
+      selectBtn.append(grip);
+      selectBtn.append(makeEl('span', 'slot-num', String(idx + 1)));
+      selectBtn.append(makeEl('span', 'order-name', card.playerName));
+      if (card.slotTag) selectBtn.append(makeEl('span', 'order-tag', card.slotTag));
+
+      selectBtn.addEventListener('click', () => {
+        if (!selectedSwapCardId) {
+          selectedSwapCardId = card.cardId;
+          playTick();
+          renderOrderList();
+        } else if (selectedSwapCardId === card.cardId) {
+          selectedSwapCardId = null;
+          renderOrderList();
+        } else {
+          const prevIdx = orderCards.findIndex(c => c.cardId === selectedSwapCardId);
+          selectedSwapCardId = null;
+          swapOrderIndices(prevIdx, idx);
+        }
+      });
+
+      const moves = makeEl('div', 'order-move-btns');
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.className = 'move-btn';
+      upBtn.disabled = idx === 0;
+      upBtn.setAttribute('aria-label', formatText(t.moveUpAria, { name: displayName }));
+      upBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>';
+      upBtn.addEventListener('click', () => {
+        selectedSwapCardId = null;
+        swapOrderIndices(idx, idx - 1);
+      });
+
+      const downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.className = 'move-btn';
+      downBtn.disabled = idx === orderCards.length - 1;
+      downBtn.setAttribute('aria-label', formatText(t.moveDownAria, { name: displayName }));
+      downBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+      downBtn.addEventListener('click', () => {
+        selectedSwapCardId = null;
+        swapOrderIndices(idx, idx + 1);
+      });
+
+      moves.append(upBtn, downBtn);
+      li.append(selectBtn, moves);
+      list.append(li);
+    });
+  }
+
+  // ---------- Reveal ----------
+  function renderReveal() {
+    const t = ui();
+    const lang = getUiLang(currentSystemLang());
+    const total = orderCards.length;
+    el('revealHeading').textContent = activeTopic ? activeTopic.prompt : '—';
+    el('revealLowLabel').textContent = activeTopic ? activeTopic.low : '—';
+    el('revealHighLabel').textContent = activeTopic ? activeTopic.high : '—';
+    el('revealProgress').textContent = formatText(t.revealProgress, { done: revealedCount, total });
+    el('revealProgressBar').style.width = total ? Math.round((revealedCount / total) * 100) + '%' : '0%';
+
+    const revealedVals = orderCards.slice(0, revealedCount).map(c => c.value);
+    const evalNow = evaluateRevealSequence(revealedVals);
+    const breakIndexSet = new Set(evalNow.breaks.map(b => b.index));
+    const breakByIndex = new Map(evalNow.breaks.map(b => [b.index, b]));
+
+    const list = el('revealList');
+    list.replaceChildren();
+
+    orderCards.forEach((card, idx) => {
+      const isRevealed = idx < revealedCount;
+      const isNext = idx === revealedCount;
+      const isBustPoint = breakIndexSet.has(idx);
+
+      if (isRevealed && isBustPoint) {
+        const b = breakByIndex.get(idx);
+        const div = makeEl('li', 'bust-divider');
+        div.textContent = t.bustBanner + ' · ' + formatText(t.bustDivider, {
+          prev: b.prev, curr: b.curr, diff: b.diff
+        });
+        list.append(div);
+      }
+
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'reveal-card-btn ' + (isRevealed ? 'revealed' + (isBustPoint ? ' is-bust' : '') : isNext ? 'next-up' : 'locked');
+      btn.disabled = !isNext;
+
+      btn.append(makeEl('span', 'slot-num', String(idx + 1)));
+
+      const info = makeEl('span', 'reveal-info');
+      const pRow = makeEl('span', 'reveal-player-row');
+      pRow.append(makeEl('span', 'reveal-player-name', card.playerName));
+      if (card.slotTag) pRow.append(makeEl('span', 'order-tag', card.slotTag));
+      info.append(pRow);
+
+      if (isRevealed) {
+        const gauge = makeEl('span', 'mini-gauge');
+        const bar = makeEl('span', 'mini-gauge-bar');
+        bar.style.width = card.value + '%';
+        gauge.append(bar);
+        info.append(gauge);
+      } else {
+        info.append(makeEl('span', 'reveal-hint', isNext ? t.tapToReveal : t.waitingReveal));
+      }
+
+      btn.append(info);
+      btn.append(makeEl('span', 'reveal-num', isRevealed ? String(card.value) : '—'));
+
+      if (isNext) {
+        btn.addEventListener('click', () => revealNextCard());
+      }
+      li.append(btn);
+      list.append(li);
+    });
+
+    const finished = revealedCount >= total && total > 0;
+    el('revealControls').hidden = finished;
+    el('btnBackToOrder').hidden = revealedCount > 0;
+    el('resultControls').hidden = !finished;
+    el('resultBanner').hidden = !finished;
+    el('idealPanel').hidden = !finished;
+
+    if (!finished && total > 0) {
+      const nextCard = orderCards[revealedCount];
+      const nextLabel = nextCard.playerName + (nextCard.slotTag ? ' · ' + nextCard.slotTag : '');
+      el('btnRevealNext').textContent = formatText(t.revealNextBtn, { name: nextLabel });
+    }
+
+    if (finished) {
+      const banner = el('resultBanner');
+      banner.classList.toggle('bust', !evalNow.perfect);
+      el('resultTitle').textContent = evalNow.perfect
+        ? t.resultPerfectTitle
+        : formatText(t.resultBustTitle, { busts: evalNow.breakCount });
+      el('resultSub').textContent = evalNow.perfect
+        ? formatText(t.resultPerfectSub, { total })
+        : formatText(t.resultBustSub, { streak: evalNow.maxStreak });
+      el('statCards').textContent = String(total);
+      el('statBusts').textContent = String(evalNow.breakCount);
+      el('statStreak').textContent = String(evalNow.maxStreak);
+      el('statPack').textContent = activeTopic?.pack === 'custom'
+        ? t.customPackName
+        : getPackLabel(activeTopic?.pack || config.packId, lang);
+
+      const ideal = el('idealList');
+      ideal.replaceChildren();
+      [...orderCards].sort((a, b) => a.value - b.value).forEach((card, i) => {
+        const row = makeEl('li', 'ideal-row');
+        row.append(makeEl('span', 'slot-num', String(i + 1)));
+        row.append(makeEl('span', 'ideal-num', String(card.value)));
+        const label = card.playerName + (card.slotTag ? ' · ' + card.slotTag : '');
+        row.append(makeEl('span', 'ideal-name', label));
+        ideal.append(row);
+      });
+    }
+  }
+
+  function revealNextCard() {
+    if (revealedCount >= orderCards.length) return;
+    const prev = revealedCount > 0 ? orderCards[revealedCount - 1].value : null;
+    const curr = orderCards[revealedCount].value;
+    revealedCount++;
+    if (prev !== null && curr < prev) {
+      playBust();
+    } else {
+      playFlipByValue(curr);
+    }
+    const finished = revealedCount >= orderCards.length;
+    if (finished) {
+      const evalAll = evaluateRevealSequence(orderCards.map(c => c.value));
+      if (evalAll.perfect) setTimeout(playVictoryChoir, 180);
+    }
+    renderReveal();
+  }
+
+  function revealAllCards() {
+    if (revealedCount >= orderCards.length) return;
+    revealedCount = orderCards.length;
+    const evalAll = evaluateRevealSequence(orderCards.map(c => c.value));
+    if (evalAll.perfect) playVictoryChoir();
+    else playBust();
+    renderReveal();
+  }
+
+  // ---------- Private re-peek dialog ----------
+  function renderRepeekDialog() {
+    const chips = el('repeekPlayerChips');
+    chips.replaceChildren();
+    players.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'repeek-chip' + (idx === repeekPlayerIdx ? ' active' : '');
+      btn.textContent = p.name;
+      btn.addEventListener('click', () => {
+        hideAllSecretsNow();
+        repeekPlayerIdx = idx;
+        renderRepeekDialog();
+      });
+      chips.append(btn);
+    });
+    const active = players[repeekPlayerIdx] || players[0];
+    if (active) buildSecretTiles(el('repeekNumbersContainer'), active.cards);
+  }
+
+  // ---------- Share & PNG result poster ----------
+  function buildSummaryText() {
+    const t = ui();
+    const evalAll = evaluateRevealSequence(orderCards.map(c => c.value));
+    const status = evalAll.perfect
+      ? t.posterPerfect
+      : formatText(t.posterBusted, { n: evalAll.breakCount });
+    const lines = [
+      `${t.appName} — ${status}`,
+      activeTopic ? `${activeTopic.prompt} (1: ${activeTopic.low} / 100: ${activeTopic.high})` : '',
+      orderCards.map(c => `${c.playerName}${c.slotTag ? '·' + c.slotTag : ''} ${c.value}`).join(' → '),
+      'https://peterkuo.github.io/secret-scale/'
+    ].filter(Boolean);
+    return lines.join('\n');
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast(ui().copiedToast);
+        return true;
+      }
+    } catch {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      showToast(ok ? ui().copiedToast : ui().copyFailedToast);
+      return ok;
+    } catch {
+      showToast(ui().copyFailedToast);
+      return false;
+    }
+  }
+
+  async function shareApp() {
+    const url = 'https://peterkuo.github.io/secret-scale/';
+    const text = ui().shareTextApp;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: ui().appName, text, url });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    await copyText(`${text}\n${url}`);
+  }
+
+  function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
+    const raw = String(text || '').trim();
+    if (!raw) return y + lineHeight;
+    // Tokenize into Latin words/spaces and individual CJK characters so English words don't split mid-word
+    const tokens = raw.match(/[A-Za-z0-9'’-]+|\s+|./gu) || [];
+    let line = '';
+    let lines = 0;
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i];
+      const test = line + token;
+      if (ctx.measureText(test).width > maxWidth && line.trim()) {
+        lines++;
+        if (lines >= maxLines) {
+          let clipped = line.trimEnd();
+          while (clipped.length > 1 && ctx.measureText(clipped + '…').width > maxWidth) {
+            clipped = clipped.slice(0, -1);
+          }
+          ctx.fillText(clipped + '…', x, y, maxWidth);
+          return y + lineHeight;
+        }
+        ctx.fillText(line.trimEnd(), x, y, maxWidth);
+        y += lineHeight;
+        line = token.trimStart();
+      } else {
+        line = test;
+      }
+    }
+    if (line.trim()) ctx.fillText(line.trimEnd(), x, y, maxWidth);
+    return y + lineHeight;
+  }
+
+  function drawResultPoster() {
+    const canvas = el('posterCanvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const t = ui();
+    const evalAll = evaluateRevealSequence(orderCards.map(c => c.value));
+    const W = canvas.width;
+    const H = canvas.height;
+    const bg = '#f3efe6';
+    const card = '#fffdf8';
+    const ink = '#1d2220';
+    const soft = '#535b57';
+    const accent = '#1f5b4c';
+    const amber = '#a85e12';
+    const danger = '#b42d2d';
+    const tone = evalAll.perfect ? accent : danger;
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Outer frame
+    ctx.strokeStyle = '#bdb5a4';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(32, 32, W - 64, H - 64);
+
+    // Top ruler ticks
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(72, 108);
+    ctx.lineTo(W - 72, 108);
+    ctx.stroke();
+    for (let i = 0; i <= 20; i++) {
+      const x = 72 + (i / 20) * (W - 144);
+      const h = i % 5 === 0 ? 22 : 10;
+      ctx.beginPath();
+      ctx.moveTo(x, 108 - h);
+      ctx.lineTo(x, 108);
+      ctx.stroke();
+    }
+
+    // Header
+    ctx.fillStyle = ink;
+    ctx.font = '700 42px system-ui, "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(t.appName, 72, 174, 480);
+    ctx.fillStyle = soft;
+    ctx.font = '600 22px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(RELEASE + ' · Beta · TaiOne', W - 72, 172, 260);
+
+    // Status pill
+    ctx.fillStyle = tone;
+    ctx.fillRect(72, 206, W - 144, 92);
+    ctx.fillStyle = '#fffdf8';
+    ctx.textAlign = 'center';
+    ctx.font = '800 44px system-ui, "Noto Sans TC", sans-serif';
+    const statusText = evalAll.perfect
+      ? t.posterPerfect
+      : formatText(t.posterBusted, { n: evalAll.breakCount });
+    ctx.fillText(statusText, W / 2, 268, W - 180);
+
+    // Topic card
+    ctx.fillStyle = card;
+    ctx.fillRect(72, 326, W - 144, 152);
+    ctx.strokeStyle = '#d4cec0';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(72, 326, W - 144, 152);
+
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'left';
+    ctx.font = '700 32px system-ui, "Noto Sans TC", sans-serif';
+    wrapCanvasText(ctx, activeTopic?.prompt || '', 100, 380, W - 200, 42, 2);
+    const endMaxW = Math.floor((W - 220) / 2);
+    ctx.font = '600 22px system-ui, "Noto Sans TC", sans-serif';
+    ctx.fillStyle = accent;
+    ctx.fillText('1: ' + (activeTopic?.low || ''), 100, 456, endMaxW);
+    ctx.fillStyle = amber;
+    ctx.textAlign = 'right';
+    ctx.fillText('100: ' + (activeTopic?.high || ''), W - 100, 456, endMaxW);
+
+    // Ordered cards list (single column up to 10 cards, two columns for 11–20 cards to keep ≥20px readable font)
+    const breakSet = new Set(evalAll.breaks.map(b => b.index));
+    const total = orderCards.length;
+    const twoCol = total > 10;
+    const availH = 560;
+    const listTop = 508;
+
+    if (!twoCol) {
+      const rowH = Math.min(62, Math.max(50, Math.floor(availH / Math.max(1, total))));
+      const nameSize = Math.max(20, Math.min(24, rowH - 22));
+      const numSize = Math.max(26, Math.min(30, rowH - 18));
+      orderCards.forEach((item, idx) => {
+        const y = listTop + idx * rowH;
+        const bust = breakSet.has(idx);
+        ctx.fillStyle = bust ? '#faeaea' : card;
+        ctx.fillRect(72, y, W - 144, rowH - 6);
+        ctx.strokeStyle = bust ? danger : '#d4cec0';
+        ctx.lineWidth = bust ? 3 : 1.5;
+        ctx.strokeRect(72, y, W - 144, rowH - 6);
+
+        ctx.fillStyle = soft;
+        ctx.textAlign = 'left';
+        ctx.font = `700 ${nameSize}px system-ui, sans-serif`;
+        ctx.fillText(String(idx + 1), 94, y + rowH * 0.62, 40);
+
+        ctx.fillStyle = ink;
+        const pName = item.playerName + (item.slotTag ? ' · ' + item.slotTag : '');
+        ctx.fillText(pName, 146, y + rowH * 0.62, 268);
+
+        const bx = 430;
+        const bw = 270;
+        ctx.fillStyle = '#eae4d7';
+        ctx.fillRect(bx, y + rowH * 0.36, bw, 12);
+        ctx.fillStyle = bust ? danger : accent;
+        ctx.fillRect(bx, y + rowH * 0.36, Math.max(6, (item.value / 100) * bw), 12);
+
+        ctx.fillStyle = bust ? danger : accent;
+        ctx.textAlign = 'right';
+        ctx.font = `800 ${numSize}px system-ui, sans-serif`;
+        ctx.fillText(String(item.value), W - 96, y + rowH * 0.66, 80);
+      });
+    } else {
+      const rowsPerCol = Math.ceil(total / 2);
+      const colGap = 16;
+      const colW = Math.floor((W - 144 - colGap) / 2);
+      const rowH = Math.min(56, Math.max(48, Math.floor(availH / rowsPerCol)));
+      const nameSize = 20;
+      const numSize = 24;
+      orderCards.forEach((item, idx) => {
+        const col = idx < rowsPerCol ? 0 : 1;
+        const row = col === 0 ? idx : idx - rowsPerCol;
+        const x = 72 + col * (colW + colGap);
+        const y = listTop + row * rowH;
+        const bust = breakSet.has(idx);
+
+        ctx.fillStyle = bust ? '#faeaea' : card;
+        ctx.fillRect(x, y, colW, rowH - 6);
+        ctx.strokeStyle = bust ? danger : '#d4cec0';
+        ctx.lineWidth = bust ? 3 : 1.5;
+        ctx.strokeRect(x, y, colW, rowH - 6);
+
+        ctx.fillStyle = soft;
+        ctx.textAlign = 'left';
+        ctx.font = '700 18px system-ui, sans-serif';
+        ctx.fillText(String(idx + 1), x + 12, y + rowH * 0.62, 28);
+
+        ctx.fillStyle = ink;
+        ctx.font = `700 ${nameSize}px system-ui, "Noto Sans TC", sans-serif`;
+        const pName = item.playerName + (item.slotTag ? ' · ' + item.slotTag : '');
+        ctx.fillText(pName, x + 46, y + rowH * 0.62, 162);
+
+        const bx = x + 216;
+        const bw = 82;
+        ctx.fillStyle = '#eae4d7';
+        ctx.fillRect(bx, y + rowH * 0.38, bw, 10);
+        ctx.fillStyle = bust ? danger : accent;
+        ctx.fillRect(bx, y + rowH * 0.38, Math.max(5, (item.value / 100) * bw), 10);
+
+        ctx.fillStyle = bust ? danger : accent;
+        ctx.textAlign = 'right';
+        ctx.font = `800 ${numSize}px system-ui, sans-serif`;
+        ctx.fillText(String(item.value), x + colW - 14, y + rowH * 0.65, 52);
+      });
+    }
+
+    // Footer
+    ctx.fillStyle = soft;
+    ctx.textAlign = 'center';
+    ctx.font = '600 21px system-ui, "Noto Sans TC", sans-serif';
+    ctx.fillText(t.posterSub, W / 2, H - 96, W - 144);
+    ctx.font = '500 20px system-ui, sans-serif';
+    ctx.fillText('peterkuo.github.io/secret-scale/', W / 2, H - 64, W - 144);
+  }
+
+  // ---------- Full translation refresh ----------
+  function translate() {
+    const code = currentSystemLang();
+    const s = sys();
+    const t = ui();
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = t.appName;
+    el('appTitle').textContent = t.appName;
+    el('version').textContent = RELEASE;
+
+    const langSelect = el('language');
+    langSelect.options[0].textContent = s.auto;
+    langSelect.value = choice || 'auto';
+    langSelect.setAttribute('aria-label', s.language);
+    el('help').setAttribute('aria-label', s.help);
+    el('close').setAttribute('aria-label', s.close);
+    el('btnCloseRepeek').setAttribute('aria-label', s.close);
+    el('btnClosePoster').setAttribute('aria-label', s.close);
+    el('btnRestartTop').setAttribute('aria-label', t.restartTop);
+    el('customInput').placeholder = t.customPlaceholder;
+
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (s[key]) node.textContent = s[key];
+    }
+    for (const node of document.querySelectorAll('[data-ui]')) {
+      const key = node.dataset.ui;
+      if (t[key]) node.textContent = t[key];
+    }
+
+    updateSoundButton();
+    renderSetup();
+    if (phase === 'deal') renderDeal();
+    if (phase === 'discuss') {
+      renderDiscussTopic();
+      renderOrderList();
+    }
+    if (phase === 'reveal') renderReveal();
+
+    const parsedCustom = parseCustomTopics(customRaw, getUiLang(code));
+    el('customStatus').textContent = formatText(t.customStatusCount, { n: parsedCustom.length });
+  }
+
+  // ---------- Wire up events ----------
+  const language = el('language');
+  language.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+  language.addEventListener('change', () => {
+    choice = matchLanguage(language.value);
+    try {
+      if (choice) localStorage.setItem('archive:secret-scale:v002:' + KEY_LANG, choice);
+      else localStorage.removeItem('archive:secret-scale:v002:' + KEY_LANG);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    // Keep current players' resolved names aligned if custom name blank
+    players.forEach(p => { p.name = getPlayerName(p.index); });
+    orderCards.forEach(c => { c.playerName = getPlayerName(c.playerIndex); });
+    translate();
+  });
+  window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+  el('btnSound').addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    saveSound();
+    updateSoundButton();
+    if (soundEnabled) playTick();
+  });
+
+  el('btnRestartTop').addEventListener('click', () => {
+    hideAllSecretsNow();
+    if (phase !== 'setup' && !window.confirm(ui().confirmRestart)) return;
+    showScreen('setup');
+    renderSetup();
+  });
+
+  el('help').addEventListener('click', () => {
+    hideAllSecretsNow();
+    el('customInput').value = customRaw;
+    const count = parseCustomTopics(customRaw, getUiLang(currentSystemLang())).length;
+    el('customStatus').textContent = formatText(ui().customStatusCount, { n: count });
+    el('helpDialog').showModal();
+  });
+
+  el('btnPlayersMinus').addEventListener('click', () => {
+    if (config.playerCount <= DEFAULT_MIN_PLAYERS) return;
+    config.playerCount--;
+    saveConfig();
+    playTick();
+    renderSetup();
+  });
+  el('btnPlayersPlus').addEventListener('click', () => {
+    if (config.playerCount >= DEFAULT_MAX_PLAYERS) return;
+    config.playerCount++;
+    saveConfig();
+    playTick();
+    renderSetup();
+  });
+  el('btnDiffStandard').addEventListener('click', () => {
+    config.cardsPerPlayer = 1;
+    saveConfig();
+    playTick();
+    renderSetup();
+  });
+  el('btnDiffDouble').addEventListener('click', () => {
+    config.cardsPerPlayer = 2;
+    saveConfig();
+    playTick();
+    renderSetup();
+  });
+
+  el('btnToggleNames').addEventListener('click', () => {
+    namesExpanded = !namesExpanded;
+    playTick();
+    el('btnToggleNames').setAttribute('aria-expanded', String(namesExpanded));
+    el('playerNamesGrid').hidden = !namesExpanded;
+  });
+
+  el('btnStartDeal').addEventListener('click', startNewRound);
+  el('btnHelpShare').addEventListener('click', shareApp);
+
+  bindHoldToPeek('btnHoldPeek', 'peekCover', 'peekSecret', () => {
+    if (!peekedCurrent) {
+      peekedCurrent = true;
+      el('btnDealNext').disabled = false;
+      el('peekStateNote').textContent = ui().peekedOnce;
+      el('dealProgressBar').style.width = Math.round(((dealIndex + 1) / players.length) * 100) + '%';
+    }
+  });
+
+  el('btnDealNext').addEventListener('click', () => {
+    if (!peekedCurrent) return;
+    hideAllSecretsNow();
+    if (dealIndex < players.length - 1) {
+      dealIndex++;
+      peekedCurrent = false;
+      playTick();
+      renderDeal();
+    } else {
+      renderDiscussTopic();
+      renderOrderList();
+      showScreen('discuss');
+      playDeal();
+    }
+  });
+
+  el('btnDealReset').addEventListener('click', () => {
+    hideAllSecretsNow();
+    if (window.confirm(ui().confirmRestart)) {
+      showScreen('setup');
+      renderSetup();
+    }
+  });
+
+  el('btnRerollTopic').addEventListener('click', () => {
+    activeTopic = pickNextTopic();
+    playTick();
+    renderDiscussTopic();
+    showToast(ui().roundSwapped);
+  });
+
+  el('btnOpenRepeek').addEventListener('click', () => {
+    hideAllSecretsNow();
+    repeekPlayerIdx = 0;
+    renderRepeekDialog();
+    el('repeekDialog').showModal();
+  });
+
+  bindHoldToPeek('btnRepeekHold', 'repeekCover', 'repeekSecret');
+
+  el('btnRepeekDone').addEventListener('click', () => {
+    hideAllSecretsNow();
+    el('repeekDialog').close();
+  });
+  el('repeekDialog').addEventListener('close', hideAllSecretsNow);
+
+  el('btnGoReveal').addEventListener('click', () => {
+    selectedSwapCardId = null;
+    revealedCount = 0;
+    playTick();
+    renderReveal();
+    showScreen('reveal');
+  });
+
+  el('btnBackToOrder').addEventListener('click', () => {
+    if (revealedCount > 0) return;
+    playTick();
+    renderDiscussTopic();
+    renderOrderList();
+    showScreen('discuss');
+  });
+
+  el('btnRevealNext').addEventListener('click', revealNextCard);
+  el('btnRevealAll').addEventListener('click', revealAllCards);
+  el('btnNextRound').addEventListener('click', startNewRound);
+  el('btnResultBack').addEventListener('click', () => {
+    showScreen('setup');
+    renderSetup();
+  });
+
+  el('btnOpenPoster').addEventListener('click', () => {
+    drawResultPoster();
+    el('posterDialog').showModal();
+  });
+
+  function downloadPosterFallback(canvas) {
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.download = `secret-scale-${RELEASE}.png`;
+    a.setAttribute('href', url);
+    document.body.append(a);
+    a.click();
+    a.remove();
+    showToast(ui().posterDownloaded);
+  }
+
+  el('btnDownloadPoster').addEventListener('click', async () => {
+    drawResultPoster();
+    const canvas = el('posterCanvas');
+    if (navigator.share && navigator.canShare && typeof canvas.toBlob === 'function') {
+      try {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (blob) {
+          const file = new File([blob], `secret-scale-${RELEASE}.png`, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: ui().appName, text: buildSummaryText() });
+            showToast(ui().posterSharedToast);
+            return;
+          }
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    downloadPosterFallback(canvas);
+  });
+  el('btnCopySummary').addEventListener('click', () => copyText(buildSummaryText()));
+
+  el('btnSaveCustom').addEventListener('click', () => {
+    const raw = el('customInput').value;
+    const parsed = parseCustomTopics(raw, getUiLang(currentSystemLang()));
+    if (!parsed.length) {
+      showToast(ui().customEmptyToast);
+      return;
+    }
+    customRaw = raw;
+    saveCustom();
+    config.packId = 'custom';
+    saveConfig();
+    el('customStatus').textContent = formatText(ui().customStatusCount, { n: parsed.length });
+    renderSetup();
+    showToast(formatText(ui().customSavedToast, { n: parsed.length }));
+  });
+
+  el('btnClearCustom').addEventListener('click', () => {
+    if (!customRaw.trim() && !el('customInput').value.trim()) {
+      showToast(ui().customEmptyToast);
+      return;
+    }
+    if (!window.confirm(ui().confirmClearCustom)) return;
+    customRaw = '';
+    el('customInput').value = '';
+    saveCustom();
+    if (config.packId === 'custom') {
+      config.packId = 'mix';
+      saveConfig();
+    }
+    el('customStatus').textContent = formatText(ui().customStatusCount, { n: 0 });
+    renderSetup();
+    showToast(ui().customClearedToast);
+  });
+
+  el('btnResetAll').addEventListener('click', () => {
+    if (!window.confirm(ui().confirmResetAll)) return;
+    config = { playerCount: 4, cardsPerPlayer: 1, packId: 'mix', customNames: defaultNames() };
+    customRaw = '';
+    el('customInput').value = '';
+    saveConfig();
+    saveCustom();
+    showScreen('setup');
+    translate();
+    el('helpDialog').close();
+  });
+
+  translate();
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { dealUniqueNumbers, evaluateRevealSequence, formatText };
+}
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'secret-scale-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

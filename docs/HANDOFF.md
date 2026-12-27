@@ -5,7 +5,7 @@
 
 ## 使用者已確認的偏好、專案例外及原因
 - 使用者明確授權本對話全自動完成設計、實作、驗證、`git`、`gh`、Pages 發布、投遞目錄佇列、收尾與自我封存。
-- 本版標記為 **`v002 · Beta`**（由 `v001` 依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修繕）：遊戲 UI 與 90 題雙語題庫完整支援 `zh-TW` / `en`，系統殼與 `tools/directory-names.json` 覆蓋 18 語系。
+- 本版標記為 **`v003 · Beta`**（Wave 3 底線修繕；前版 `v002` 依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修繕）：遊戲 UI 與 90 題雙語題庫完整支援 `zh-TW` / `en`，系統殼與 `tools/directory-names.json` 覆蓋 18 語系。
 - 視覺嚴守 `TASTE.md`：棉紙米白＋厚磅卡紙＋森林綠＋黃銅琥珀＋朱紅斷裂印章，等寬不抖動數字，統一線條感 SVG 圖示。
 
 ## 檔案分工、資料保存、版本與快取機制
@@ -41,7 +41,7 @@ node tools/preview.mjs
 - Pages 建置回報：`status: "built"`、`error: null`、`https_enforced: true`（`2026-12-25T09:54:14Z`，建置 ID `1503017203`）
 
 ## 如何查核線上版本與本機待發布內容
-- 正式入口：`https://peterkuo.github.io/secret-scale/`、`version.js`（應為 `const RELEASE = 'v002';`）、`offline.html`。
+- 正式入口：`https://peterkuo.github.io/secret-scale/`、`version.js`（應為 `const RELEASE = 'v003';`）、`offline.html`。
 - 註：因本機環境對 `peterkuo.github.io:443` 連線逾時（Node `fetch` 與 IPv4 `curl` 皆逾時 15s），線上 HTTP 實讀列為待使用者裝置／外部網路核驗；GitHub Pages API 已確認 `commit 652c08864ebf694561f167f62f733ce6d4721350` 建置成功。
 
 ## 統計、搜尋驗證及索引狀態
@@ -49,6 +49,9 @@ node tools/preview.mjs
 - Google Search Console 尚未設定（待後續視需求補入）。
 
 ## 已測項目與結果、實機待測項目
+- **`v003` Wave 3 底線修繕（2026-12-27）**：
+  - 4 處原生 `window.confirm()` 改為內嵌 `<dialog id="confirmDialog">`（置於 `#posterDialog` 之後，保留 `#helpDialog` 為首位 `<dialog>`，`game-data.js` 補齊雙語 `confirmTitle`/`confirmOk`/`confirmCancel`）。
+  - 升版 `v003`、重建 `offline.html` 並封存 `history/v002.html`；`verify.mjs` 25/25 PASS、`stability-lint` 0 error（1 warn）、`stability-smoke` 8/8 PASS。
 - **`v002` 依 `docs/REVIEW.md` 完成修繕摘要（2026-12-26）**：
   - **首屏 80/20 瘦身（R100）**：移除 `.hero-kicker` 與 `.ruler-graphic`、將 `#playerNamesGrid` 預設收折為 `#btnToggleNames`（點選展開）、將 `#btnShareSetup` 移出主行動列（保留於 `？`），使手機首屏主 CTA `#btnStartDeal` 一屏可見。
   - **結算海報修復與原生圖片分享**：`drawResultPoster()` 在超過 10 張牌（11–20 張雙卡模式）自動切換雙欄排版維持 ≥20px 人名字級與 ≥24px 數字字級、補齊 `maxWidth` 防溢位與英文不拆字 `wrapCanvasText()`；`#btnDownloadPoster` 優先呼叫 `navigator.share({ files })` 並退回 PNG 下載。
