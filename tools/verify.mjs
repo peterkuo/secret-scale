@@ -14,7 +14,7 @@ const { PACK_META, TOPIC_PACKS, UI_TEXT, getBuiltinTopics, parseCustomTopics } =
 const { dealUniqueNumbers, evaluateRevealSequence } = require('../app.js');
 const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 const stripMoreApps = html =>
-  html.replace(/<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer"[^>]*>[^<]*<\/a>/, '');
+  html.replace(/<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer"[^>]*>[^<]*<\/a>/, '').replace(/<a\b[^>]*id="feedback"[^>]*href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/[^"]*"[^>]*>[^<]*<\/a>/g, '');
 
 test('manual update instructions require a visible update control', () => {
   const page = read('index.html');
